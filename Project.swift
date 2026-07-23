@@ -60,6 +60,7 @@ let project = Project(
             settings: .settings(base: sharedSettings.merging([
                 "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
                 "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+                "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
             ]) { _, new in new })
         ),
         .target(
