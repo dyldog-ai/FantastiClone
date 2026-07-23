@@ -21,10 +21,12 @@ struct SettingsView: View {
                 Toggle("Show Week Numbers", isOn: $settings.showWeekNumbers)
             }
 
+            accountsSection
+
             Section("Defaults") {
                 Picker("Default Calendar", selection: $settings.defaultCalendarID) {
                     Text("System Default").tag(String?.none)
-                    ForEach(appModel.events.eventCalendars.filter(\.allowsModifications)) { calendar in
+                    ForEach(appModel.allEventCalendars.filter(\.allowsModifications)) { calendar in
                         Text(calendar.title).tag(String?.some(calendar.id))
                     }
                 }
@@ -69,6 +71,17 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
+        .alert(
+            "Google",
+            isPresented: Binding(
+                get: { appModel.google.lastError != nil },
+                set: { if !$0 { appModel.google.dismissError() } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(appModel.google.lastError ?? "")
+        }
         .task(id: settings.weatherCity) {
             guard settings.showWeather else { return }
             try? await Task.sleep(for: .seconds(1))
@@ -78,5 +91,37 @@ struct SettingsView: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 480)
         #endif
+    }
+
+    @ViewBuilder private var accountsSection: some View {
+        Section("Accounts") {
+            if !appModel.google.isConfigured {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("Google Calendar", systemImage: "calendar")
+                        .font(.body.weight(.medium))
+                    Text("To connect a Google account, add your OAuth client ID as \"GIDClientID\" in the app's Info.plist.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else if appModel.google.isSignedIn {
+                HStack {
+                    Label(appModel.google.accountEmail ?? "Google", systemImage: "checkmark.seal.fill")
+                        .foregroundStyle(Color.fantastical)
+                    Spacer()
+                    Button("Sign Out", role: .destructive) {
+                        appModel.google.signOut()
+                    }
+                }
+                Text("\(appModel.google.calendars.count) Google calendars connected.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Button {
+                    Task { await appModel.google.signIn() }
+                } label: {
+                    Label("Connect Google Calendar", systemImage: "person.badge.plus")
+                }
+            }
+        }
     }
 }

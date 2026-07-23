@@ -19,8 +19,25 @@ iCloud (or Google/Exchange accounts configured in System Settings) automatically
 - **Templates** — save any event as a template, instantiate from the + menu.
 - **Search** — full-text across titles, locations, and notes (±1 year).
 - **Conference call detection** — Zoom/Meet/Teams/Webex/FaceTime links get a Join Call button.
+- **Google Calendar** — connect a Google account directly (OAuth), read its calendars and
+  events alongside your system calendars, and create/edit/delete Google events.
+- **Widgets** — a WidgetKit extension with Up Next, Agenda, Calendar (month), Tasks, Next
+  Call, and iOS lock screen (rectangular/inline/circular) widgets.
 - **Mac extras** — menu bar mini window (mini month + up next + NLP input), Settings window,
   keyboard shortcuts (⌘T today, ⌘⇧T go to date, ⌘N/⌘⇧N new event/task, ⌘F search).
+
+## Google Calendar setup
+
+Google account sync is a direct OAuth integration (not via the OS). To enable it:
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create an OAuth client
+   ID of type **iOS** and enable the Google Calendar API.
+2. Put the client ID in `Project.swift` under the app target's `GIDClientID` Info.plist key,
+   then run `tuist generate`.
+3. In the app, open **Settings → Accounts → Connect Google Calendar** and sign in.
+
+Without a client ID configured, the Accounts section shows setup instructions and the rest of
+the app works normally against your system (iCloud/Google-via-OS/Exchange) calendars.
 
 ## Building
 

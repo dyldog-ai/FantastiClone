@@ -1,6 +1,12 @@
 import Foundation
 import SwiftUI
 
+/// Which backend an item came from, so mutations route to the right service.
+enum ItemProvider: Hashable, Sendable {
+    case eventKit
+    case google
+}
+
 /// An immutable snapshot of a calendar event or task, safe to hand to views.
 struct CalendarItem: Identifiable, Hashable {
     enum Kind: Hashable {
@@ -26,6 +32,7 @@ struct CalendarItem: Identifiable, Hashable {
     let attendeeNames: [String]
     let organizerName: String?
     let conferenceURL: URL?
+    var provider: ItemProvider = .eventKit
 
     var isTask: Bool { kind == .task }
 

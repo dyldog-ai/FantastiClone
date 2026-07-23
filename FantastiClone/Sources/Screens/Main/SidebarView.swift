@@ -100,6 +100,13 @@ struct SidebarView: View {
                 calendarRow(calendar, visible: visible)
             }
         }
+        if appModel.google.isSignedIn {
+            Section("Google") {
+                ForEach(appModel.google.calendars) { calendar in
+                    calendarRow(calendar, visible: visible)
+                }
+            }
+        }
         Section("Task Lists") {
             ForEach(appModel.events.reminderLists) { calendar in
                 calendarRow(calendar, visible: visible)

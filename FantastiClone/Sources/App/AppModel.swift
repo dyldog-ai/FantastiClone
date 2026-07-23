@@ -10,6 +10,7 @@ final class AppModel {
     let calendarSets = CalendarSetsStore()
     let templates = TemplatesStore()
     let weather = WeatherService()
+    let google = GoogleCalendarService()
 
     var selectedDate: Date = Calendar.current.startOfDay(for: .now)
     var viewKind: CalendarViewKind = .list
@@ -48,15 +49,21 @@ final class AppModel {
 
     func start() async {
         await events.requestAccess()
+        await google.restore()
         await reloadAgenda()
         await weather.refresh(city: settings.weatherCity)
+    }
+
+    /// Every event calendar the user can pick from: system calendars plus Google.
+    var allEventCalendars: [CalendarInfo] {
+        events.eventCalendars + google.calendars
     }
 
     /// Changes when anything affecting the agenda changes (observed by views via `.task(id:)`).
     var agendaReloadKey: String {
         let setID = calendarSets.activeSetID?.uuidString ?? "all"
         let outOfWindow = needsWiderWindow ? dayKey(selectedDate) : "in-window"
-        return "\(events.changeToken)-\(setID)-\(outOfWindow)-\(settings.showCompletedTasks)"
+        return "\(events.changeToken)-\(google.stateToken)-\(setID)-\(outOfWindow)-\(settings.showCompletedTasks)"
     }
 
     /// True when the selection has moved close to the edge of the loaded window.
@@ -90,7 +97,8 @@ final class AppModel {
             includeCompleted: settings.showCompletedTasks
         )
         overdueTasks = await events.overdueAndUndatedReminders(calendarIDs: visibleCalendarIDs)
-        itemsByDay = Self.group(items: eventItems + taskItems, calendar: calendar)
+        let googleItems = await google.events(in: interval, calendarIDs: visibleCalendarIDs)
+        itemsByDay = Self.group(items: eventItems + taskItems + googleItems, calendar: calendar)
         lastLoadKey = agendaReloadKey
         agendaVersion += 1
     }
@@ -195,6 +203,24 @@ final class AppModel {
     }
 
     func save(draft: EventDraft) {
+        if google.isGoogleCalendar(draft.calendarID) {
+            let editingID = editingItemID
+            editorDraft = nil
+            editingItemID = nil
+            Task {
+                do {
+                    if let editingID {
+                        try await google.update(eventID: editingID, draft: draft)
+                    } else {
+                        try await google.create(draft: draft)
+                    }
+                    await reloadAgenda()
+                } catch {
+                    lastErrorMessage = error.localizedDescription
+                }
+            }
+            return
+        }
         do {
             if let editingItemID {
                 try events.update(itemID: editingItemID, with: draft)
@@ -209,6 +235,18 @@ final class AppModel {
     }
 
     func delete(item: CalendarItem) {
+        if item.provider == .google {
+            if selectedItem?.id == item.id { selectedItem = nil }
+            Task {
+                do {
+                    try await google.delete(calendarID: item.calendarID, eventID: item.id)
+                    await reloadAgenda()
+                } catch {
+                    lastErrorMessage = error.localizedDescription
+                }
+            }
+            return
+        }
         do {
             try events.delete(item: item)
             if selectedItem?.id == item.id {
@@ -229,7 +267,13 @@ final class AppModel {
     }
 
     func beginEditing(item: CalendarItem) {
-        guard let draft = events.draft(for: item) else { return }
+        let draft: EventDraft?
+        if item.provider == .google {
+            draft = EventDraft(googleItem: item)
+        } else {
+            draft = events.draft(for: item)
+        }
+        guard let draft else { return }
         selectedItem = nil
         editingItemID = item.id
         editorDraft = draft
@@ -250,7 +294,8 @@ final class AppModel {
     }
 
     func saveAsTemplate(item: CalendarItem, named name: String) {
-        guard let draft = events.draft(for: item) else { return }
+        let draft = item.provider == .google ? EventDraft(googleItem: item) : events.draft(for: item)
+        guard let draft else { return }
         templates.save(name: name.nilIfEmpty ?? draft.title, draft: draft)
     }
 

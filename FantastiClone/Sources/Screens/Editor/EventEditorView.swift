@@ -111,7 +111,7 @@ struct EventEditorView: View {
     private var calendarSection: some View {
         Section {
             Picker(draft.isTask ? "List" : "Calendar", selection: $draft.calendarID) {
-                let calendars = draft.isTask ? appModel.events.reminderLists : appModel.events.eventCalendars
+                let calendars = draft.isTask ? appModel.events.reminderLists : appModel.allEventCalendars
                 ForEach(calendars.filter(\.allowsModifications)) { calendar in
                     HStack {
                         Circle().fill(calendar.color).frame(width: 8, height: 8)
