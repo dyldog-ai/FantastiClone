@@ -56,7 +56,7 @@ struct TasksWidgetView: View {
         } else {
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(entry.incompleteTasks.prefix(maxRows)) { task in
-                    WidgetItemRow(item: task)
+                    WidgetItemRow(item: task, showsDay: true)
                 }
             }
         }

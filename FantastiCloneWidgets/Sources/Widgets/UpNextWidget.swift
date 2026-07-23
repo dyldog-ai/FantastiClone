@@ -18,10 +18,9 @@ struct UpNextWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: CalendarEntry
 
+    /// All upcoming events in order, including all-day ones.
     private var upcoming: [WidgetItem] {
-        entry.events.filter { !$0.isAllDay }.isEmpty
-            ? entry.events
-            : entry.events.filter { !$0.isAllDay }
+        entry.events
     }
 
     var body: some View {
@@ -48,7 +47,7 @@ struct UpNextWidgetView: View {
                 }
             }
             ForEach(upcoming.prefix(family == .systemSmall ? 2 : 4)) { item in
-                WidgetItemRow(item: item)
+                WidgetItemRow(item: item, showsDay: true)
             }
             Spacer(minLength: 0)
         }

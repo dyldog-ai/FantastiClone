@@ -5,6 +5,12 @@ import WidgetKit
 struct WidgetItemRow: View {
     let item: WidgetItem
     var showsTime = true
+    /// When true, prefixes the time with the day for non-today items.
+    var showsDay = false
+
+    private var detailText: String {
+        showsDay ? item.scheduleText() : item.timeText
+    }
 
     var body: some View {
         HStack(spacing: 6) {
@@ -21,8 +27,8 @@ struct WidgetItemRow: View {
                 Text(item.title)
                     .font(.caption.weight(.medium))
                     .lineLimit(1)
-                if showsTime, !item.timeText.isEmpty {
-                    Text(item.timeText)
+                if showsTime, !detailText.isEmpty {
+                    Text(detailText)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

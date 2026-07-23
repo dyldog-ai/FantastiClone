@@ -99,7 +99,7 @@ struct MonthWidgetView: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(entry.events.prefix(family == .systemLarge ? 6 : 3)) { item in
-                WidgetItemRow(item: item)
+                WidgetItemRow(item: item, showsDay: true)
             }
             Spacer(minLength: 0)
         }

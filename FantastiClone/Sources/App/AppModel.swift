@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import WidgetKit
 
 /// Root state for the whole app: services, navigation, and the loaded agenda window.
 @MainActor
@@ -101,6 +102,9 @@ final class AppModel {
         itemsByDay = Self.group(items: eventItems + taskItems + googleItems, calendar: calendar)
         lastLoadKey = agendaReloadKey
         agendaVersion += 1
+        // Refresh the widgets whenever the agenda changes (new events, edits,
+        // calendar-set switches, EventKit changes from other apps).
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Buckets items by day, spreading multi-day events across every day they touch.

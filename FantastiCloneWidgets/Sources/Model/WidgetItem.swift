@@ -23,6 +23,16 @@ struct WidgetItem: Identifiable, Hashable, Sendable {
         }
         return "\(WidgetFormatters.timeString(start)) – \(WidgetFormatters.timeString(end!))"
     }
+
+    /// Time text prefixed with the day when the item isn't today, so an event
+    /// tomorrow doesn't read as if it were today.
+    func scheduleText(calendar: Calendar = .current) -> String {
+        guard let day = displayDate else { return timeText }
+        if calendar.isDateInToday(day) { return timeText }
+        let heading = WidgetFormatters.dayHeading(day, calendar: calendar)
+        let time = timeText
+        return time.isEmpty ? heading : "\(heading) · \(time)"
+    }
 }
 
 /// A single day's weather for the weather-aware widgets.
