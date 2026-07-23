@@ -79,7 +79,7 @@ final class SettingsStore {
         didSet { defaults.set(showCompletedTasks, forKey: "showCompletedTasks") }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .shared) {
         self.defaults = defaults
         appearance = Appearance(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .system
         weekStart = WeekStart(rawValue: defaults.integer(forKey: "weekStart")) ?? .system

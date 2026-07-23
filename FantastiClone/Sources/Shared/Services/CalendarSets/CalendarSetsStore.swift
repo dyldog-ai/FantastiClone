@@ -18,7 +18,7 @@ final class CalendarSetsStore {
         sets.first { $0.id == activeSetID }
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .shared) {
         self.defaults = defaults
         if let data = defaults.data(forKey: Self.setsKey),
            let decoded = try? JSONDecoder().decode([CalendarSet].self, from: data) {

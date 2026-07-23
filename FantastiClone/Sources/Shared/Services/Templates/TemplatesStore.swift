@@ -17,7 +17,7 @@ final class TemplatesStore {
 
     private(set) var templates: [Template] = []
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .shared) {
         self.defaults = defaults
         if let data = defaults.data(forKey: Self.key),
            let decoded = try? JSONDecoder().decode([Template].self, from: data) {

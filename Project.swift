@@ -1,5 +1,7 @@
 import ProjectDescription
 
+let appGroup = "group.com.dylanelliott.FantastiClone"
+
 let infoPlist: [String: Plist.Value] = [
     "CFBundleDisplayName": "FantastiClone",
     "NSCalendarsFullAccessUsageDescription": "FantastiClone shows and manages your calendar events.",
@@ -9,6 +11,30 @@ let infoPlist: [String: Plist.Value] = [
     "UIApplicationSceneManifest": [
         "UIApplicationSupportsMultipleScenes": true,
     ],
+    // Google OAuth: fill in with your own client ID from Google Cloud Console.
+    // The URL scheme must be the reversed client ID for the OAuth redirect to return.
+    "GIDClientID": "",
+    "CFBundleURLTypes": [
+        [
+            "CFBundleURLSchemes": ["com.dylanelliott.FantastiClone"],
+        ],
+    ],
+]
+
+let widgetInfoPlist: [String: Plist.Value] = [
+    "CFBundleDisplayName": "FantastiClone",
+    "NSCalendarsFullAccessUsageDescription": "FantastiClone widgets show your calendar events.",
+    "NSRemindersFullAccessUsageDescription": "FantastiClone widgets show your tasks.",
+    "NSLocationWhenInUseUsageDescription": "FantastiClone widgets show local weather.",
+    "NSExtension": [
+        "NSExtensionPointIdentifier": "com.apple.widgetkit-extension",
+    ],
+]
+
+let sharedSettings: SettingsDictionary = [
+    "SWIFT_VERSION": "6.0",
+    "CODE_SIGN_IDENTITY": "-",
+    "CODE_SIGNING_REQUIRED": "NO",
 ]
 
 let project = Project(
@@ -30,13 +56,29 @@ let project = Project(
                 "com.apple.security.network.client": true,
                 "com.apple.security.personal-information.calendars": true,
             ]),
-            settings: .settings(base: [
-                "SWIFT_VERSION": "6.0",
+            dependencies: [.target(name: "FantastiCloneWidgets")],
+            settings: .settings(base: sharedSettings.merging([
                 "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
                 "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
-                "CODE_SIGN_IDENTITY": "-",
-                "CODE_SIGNING_REQUIRED": "NO",
-            ])
+            ]) { _, new in new })
+        ),
+        .target(
+            name: "FantastiCloneWidgets",
+            destinations: [.iPhone, .iPad, .mac],
+            product: .appExtension,
+            bundleId: "com.dylanelliott.FantastiClone.Widgets",
+            deploymentTargets: .multiplatform(iOS: "18.0", macOS: "15.0"),
+            infoPlist: .extendingDefault(with: widgetInfoPlist),
+            buildableFolders: [
+                "FantastiCloneWidgets/Sources",
+            ],
+            entitlements: .dictionary([
+                "com.apple.security.app-sandbox": true,
+                "com.apple.security.network.client": true,
+                "com.apple.security.personal-information.calendars": true,
+            ]),
+            dependencies: [],
+            settings: .settings(base: sharedSettings)
         ),
         .target(
             name: "FantastiCloneTests",

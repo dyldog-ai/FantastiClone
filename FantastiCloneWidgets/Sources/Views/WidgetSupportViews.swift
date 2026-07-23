@@ -1,0 +1,89 @@
+import SwiftUI
+import WidgetKit
+
+/// A compact event/task line used across several widgets.
+struct WidgetItemRow: View {
+    let item: WidgetItem
+    var showsTime = true
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if item.isTask {
+                Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
+                    .font(.caption2)
+                    .foregroundStyle(item.color.color)
+            } else {
+                RoundedRectangle(cornerRadius: 1.5)
+                    .fill(item.color.color)
+                    .frame(width: 3)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(item.title)
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                if showsTime, !item.timeText.isEmpty {
+                    Text(item.timeText)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            if item.conferenceURL != nil {
+                Image(systemName: "video.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// The small header shown at the top of the medium/large widgets.
+struct WidgetHeader: View {
+    let date: Date
+    var weather: WidgetWeather?
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: -2) {
+                Text(WidgetFormatters.weekdayShort.string(from: date).uppercased())
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Color.fantastical)
+                Text(WidgetFormatters.dayNumber.string(from: date))
+                    .font(.title2.weight(.bold))
+            }
+            Spacer()
+            if let weather {
+                HStack(spacing: 3) {
+                    Image(systemName: weather.symbolName)
+                    Text("\(weather.high) / \(weather.low)")
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// Shown when calendar access hasn't been granted to the widget.
+struct WidgetNoAccessView: View {
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: "calendar.badge.exclamationmark")
+                .font(.title3)
+                .foregroundStyle(Color.fantastical)
+            Text("Open FantastiClone to grant calendar access")
+                .font(.caption2)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+        }
+        .padding(8)
+    }
+}
+
+extension View {
+    /// The system-required widget container background.
+    func widgetBackground() -> some View {
+        containerBackground(.background, for: .widget)
+    }
+}
