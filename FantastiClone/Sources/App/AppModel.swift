@@ -1,0 +1,262 @@
+import Foundation
+import SwiftUI
+
+/// Root state for the whole app: services, navigation, and the loaded agenda window.
+@MainActor
+@Observable
+final class AppModel {
+    let events = EventKitService()
+    let settings = SettingsStore()
+    let calendarSets = CalendarSetsStore()
+    let templates = TemplatesStore()
+    let weather = WeatherService()
+
+    var selectedDate: Date = Calendar.current.startOfDay(for: .now)
+    var viewKind: CalendarViewKind = .list
+    var searchPresented = false
+    var goToDatePresented = false
+
+    /// Draft being edited in a sheet; `editingItemID` is set when editing an existing item.
+    var editorDraft: EventDraft?
+    var editingItemID: String?
+    /// Item shown in the detail popover/sheet.
+    var selectedItem: CalendarItem?
+
+    var lastErrorMessage: String?
+
+    private(set) var itemsByDay: [Date: [CalendarItem]] = [:]
+    private(set) var overdueTasks: [CalendarItem] = []
+    private(set) var loadedInterval: DateInterval?
+    private var lastLoadKey: String?
+
+    var calendar: Calendar { settings.calendar }
+
+    var parser: NaturalLanguageParser {
+        NaturalLanguageParser(
+            calendar: calendar,
+            defaultEventDurationMinutes: settings.defaultEventDurationMinutes
+        )
+    }
+
+    var visibleCalendarIDs: Set<String>? {
+        calendarSets.visibleCalendarIDs()
+    }
+
+    // MARK: - Lifecycle
+
+    func start() async {
+        await events.requestAccess()
+        await reloadAgenda()
+        await weather.refresh(city: settings.weatherCity)
+    }
+
+    /// Changes when anything affecting the agenda changes (observed by views via `.task(id:)`).
+    var agendaReloadKey: String {
+        let setID = calendarSets.activeSetID?.uuidString ?? "all"
+        let outOfWindow = needsWiderWindow ? dayKey(selectedDate) : "in-window"
+        return "\(events.changeToken)-\(setID)-\(outOfWindow)-\(settings.showCompletedTasks)"
+    }
+
+    /// True when the selection has moved close to the edge of the loaded window.
+    private var needsWiderWindow: Bool {
+        guard let loadedInterval else { return true }
+        let margin = DateInterval(
+            start: loadedInterval.start.adding(months: 1, calendar),
+            end: loadedInterval.end.adding(months: -1, calendar)
+        )
+        return !margin.contains(selectedDate)
+    }
+
+    func reloadAgendaIfNeeded() async {
+        guard lastLoadKey != agendaReloadKey else { return }
+        await reloadAgenda()
+    }
+
+    func reloadAgenda() async {
+        let today = calendar.startOfDay(for: .now)
+        let anchor = min(selectedDate, today)
+        let interval = DateInterval(
+            start: anchor.adding(months: -3, calendar).startOfMonth(calendar),
+            end: max(selectedDate, today).adding(months: 13, calendar).startOfMonth(calendar)
+        )
+        loadedInterval = interval
+
+        let eventItems = events.events(in: interval, calendarIDs: visibleCalendarIDs)
+        let taskItems = await events.reminders(
+            in: interval,
+            calendarIDs: visibleCalendarIDs,
+            includeCompleted: settings.showCompletedTasks
+        )
+        overdueTasks = await events.overdueAndUndatedReminders(calendarIDs: visibleCalendarIDs)
+        itemsByDay = Self.group(items: eventItems + taskItems, calendar: calendar)
+        lastLoadKey = agendaReloadKey
+    }
+
+    /// Buckets items by day, spreading multi-day events across every day they touch.
+    private static func group(items: [CalendarItem], calendar: Calendar) -> [Date: [CalendarItem]] {
+        var result: [Date: [CalendarItem]] = [:]
+        for item in items {
+            guard let start = item.displayDate else { continue }
+            let firstDay = calendar.startOfDay(for: start)
+            var lastDay = firstDay
+            if item.kind == .event, let end = item.endDate {
+                // Exclusive end: an event ending exactly at midnight doesn't touch the next day.
+                let inclusiveEnd = end > start ? end.addingTimeInterval(-1) : end
+                lastDay = max(firstDay, calendar.startOfDay(for: inclusiveEnd))
+            }
+            var day = firstDay
+            while day <= lastDay {
+                result[day, default: []].append(item)
+                day = day.adding(days: 1, calendar)
+            }
+        }
+        for key in result.keys {
+            result[key]?.sort { lhs, rhs in
+                if lhs.isAllDay != rhs.isAllDay { return lhs.isAllDay }
+                let lhsDate = lhs.displayDate ?? .distantPast
+                let rhsDate = rhs.displayDate ?? .distantPast
+                if lhsDate != rhsDate { return lhsDate < rhsDate }
+                return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+            }
+        }
+        return result
+    }
+
+    // MARK: - Reading
+
+    func items(on day: Date) -> [CalendarItem] {
+        itemsByDay[calendar.startOfDay(for: day)] ?? []
+    }
+
+    /// The agenda list: days in `interval` that have items (today always included).
+    func agendaDays(in interval: DateInterval) -> [DayAgenda] {
+        let today = calendar.startOfDay(for: .now)
+        var days: [DayAgenda] = itemsByDay
+            .filter { interval.contains($0.key) }
+            .map { DayAgenda(date: $0.key, items: $0.value) }
+        if interval.contains(today), !days.contains(where: { $0.date == today }) {
+            days.append(DayAgenda(date: today, items: []))
+        }
+        return days.sorted { $0.date < $1.date }
+    }
+
+    // MARK: - Mutations
+
+    func createItem(from input: String) {
+        let result = parser.parse(input)
+        var draft = result.draft
+        applyDefaults(to: &draft, calendarKeyword: result.calendarKeyword)
+        do {
+            try events.save(draft: draft)
+            if let start = draft.startDate {
+                selectedDate = calendar.startOfDay(for: start)
+            }
+        } catch {
+            lastErrorMessage = error.localizedDescription
+        }
+    }
+
+    /// Fills in calendar and alert defaults the parser couldn't know about.
+    func applyDefaults(to draft: inout EventDraft, calendarKeyword: String?) {
+        if let keyword = calendarKeyword?.lowercased() {
+            let candidates = draft.isTask ? events.reminderLists : events.eventCalendars
+            if let matched = candidates.first(where: { $0.title.lowercased().hasPrefix(keyword) }) {
+                draft.calendarID = matched.id
+            }
+        }
+        if draft.calendarID == nil {
+            draft.calendarID = draft.isTask
+                ? settings.defaultReminderListID ?? events.defaultReminderListID
+                : settings.defaultCalendarID ?? events.defaultEventCalendarID
+        }
+        if draft.startDate == nil {
+            let duration = TimeInterval(settings.defaultEventDurationMinutes * 60)
+            if draft.isTask {
+                draft.isAllDay = true
+                draft.startDate = calendar.startOfDay(for: selectedDate)
+            } else {
+                let now = Date.now
+                var start = calendar.date(
+                    bySettingHour: calendar.component(.hour, from: now), minute: 0, second: 0,
+                    of: selectedDate
+                ) ?? selectedDate
+                start = start.addingTimeInterval(3600)
+                draft.startDate = start
+                draft.endDate = start.addingTimeInterval(duration)
+            }
+        }
+        if !draft.isTask, !draft.isAllDay, draft.alarmOffsetsMinutes.isEmpty,
+           settings.defaultAlertMinutesTimed > 0 {
+            draft.alarmOffsetsMinutes = [settings.defaultAlertMinutesTimed]
+        }
+    }
+
+    func save(draft: EventDraft) {
+        do {
+            if let editingItemID {
+                try events.update(itemID: editingItemID, with: draft)
+            } else {
+                try events.save(draft: draft)
+            }
+            editorDraft = nil
+            editingItemID = nil
+        } catch {
+            lastErrorMessage = error.localizedDescription
+        }
+    }
+
+    func delete(item: CalendarItem) {
+        do {
+            try events.delete(item: item)
+            if selectedItem?.id == item.id {
+                selectedItem = nil
+            }
+        } catch {
+            lastErrorMessage = error.localizedDescription
+        }
+    }
+
+    func toggleCompletion(of item: CalendarItem) {
+        guard item.isTask else { return }
+        do {
+            try events.toggleCompletion(taskID: item.id)
+        } catch {
+            lastErrorMessage = error.localizedDescription
+        }
+    }
+
+    func beginEditing(item: CalendarItem) {
+        guard let draft = events.draft(for: item) else { return }
+        selectedItem = nil
+        editingItemID = item.id
+        editorDraft = draft
+    }
+
+    func beginNewEvent() {
+        var draft = EventDraft()
+        applyDefaults(to: &draft, calendarKeyword: nil)
+        editingItemID = nil
+        editorDraft = draft
+    }
+
+    func beginNewTask() {
+        var draft = EventDraft(kind: .task)
+        applyDefaults(to: &draft, calendarKeyword: nil)
+        editingItemID = nil
+        editorDraft = draft
+    }
+
+    func saveAsTemplate(item: CalendarItem, named name: String) {
+        guard let draft = events.draft(for: item) else { return }
+        templates.save(name: name.nilIfEmpty ?? draft.title, draft: draft)
+    }
+
+    func goToToday() {
+        selectedDate = calendar.startOfDay(for: .now)
+    }
+
+    private func dayKey(_ date: Date) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        return "\(components.year ?? 0)-\(components.month ?? 0)-\(components.day ?? 0)"
+    }
+}

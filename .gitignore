@@ -1,0 +1,9 @@
+## Xcode / Tuist
+*.xcodeproj
+*.xcworkspace
+Derived/
+.build/
+DerivedData/
+Tuist/.build/
+.DS_Store
+xcuserdata/

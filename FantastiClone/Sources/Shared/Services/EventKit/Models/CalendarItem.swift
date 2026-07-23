@@ -1,0 +1,45 @@
+import Foundation
+import SwiftUI
+
+/// An immutable snapshot of a calendar event or task, safe to hand to views.
+struct CalendarItem: Identifiable, Hashable {
+    enum Kind: Hashable {
+        case event
+        case task
+    }
+
+    let id: String
+    let kind: Kind
+    let title: String
+    let calendarID: String
+    let calendarColor: Color
+    let startDate: Date?
+    let endDate: Date?
+    let isAllDay: Bool
+    let location: String?
+    let notes: String?
+    let url: URL?
+    let hasAlarms: Bool
+    let hasRecurrence: Bool
+    let isCompleted: Bool
+    let priority: Int
+    let attendeeNames: [String]
+    let organizerName: String?
+    let conferenceURL: URL?
+
+    var isTask: Bool { kind == .task }
+
+    /// The day the item should be listed under (due date for tasks).
+    var displayDate: Date? { startDate ?? endDate }
+
+    var duration: TimeInterval {
+        guard let startDate, let endDate else { return 0 }
+        return endDate.timeIntervalSince(startDate)
+    }
+
+    /// True when a task has a due date earlier than today.
+    func isOverdue(now: Date = .now, calendar: Calendar = .current) -> Bool {
+        guard isTask, !isCompleted, let due = displayDate else { return false }
+        return due < calendar.startOfDay(for: now)
+    }
+}
