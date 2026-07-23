@@ -22,7 +22,9 @@ iCloud (or Google/Exchange accounts configured in System Settings) automatically
 - **Google Calendar** — connect a Google account directly (OAuth), read its calendars and
   events alongside your system calendars, and create/edit/delete Google events.
 - **Widgets** — a WidgetKit extension with Up Next, Agenda, Calendar (month), Tasks, Next
-  Call, and iOS lock screen (rectangular/inline/circular) widgets.
+  Call, and iOS lock screen (rectangular/inline/circular) widgets. They share the app's
+  active calendar set and weather city through an app group, so they show the same calendars
+  and forecast as the app.
 - **Mac extras** — menu bar mini window (mini month + up next + NLP input), Settings window,
   keyboard shortcuts (⌘T today, ⌘⇧T go to date, ⌘N/⌘⇧N new event/task, ⌘F search).
 

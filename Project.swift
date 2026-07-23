@@ -33,8 +33,9 @@ let widgetInfoPlist: [String: Plist.Value] = [
 
 let sharedSettings: SettingsDictionary = [
     "SWIFT_VERSION": "6.0",
-    "CODE_SIGN_IDENTITY": "-",
-    "CODE_SIGNING_REQUIRED": "NO",
+    "CODE_SIGN_STYLE": "Automatic",
+    "DEVELOPMENT_TEAM": "6CW3378X23",
+    "CODE_SIGN_IDENTITY": "Apple Development",
 ]
 
 let project = Project(
@@ -55,6 +56,7 @@ let project = Project(
                 "com.apple.security.app-sandbox": true,
                 "com.apple.security.network.client": true,
                 "com.apple.security.personal-information.calendars": true,
+                "com.apple.security.application-groups": .array([.string(appGroup)]),
             ]),
             dependencies: [.target(name: "FantastiCloneWidgets")],
             settings: .settings(base: sharedSettings.merging([
@@ -77,6 +79,7 @@ let project = Project(
                 "com.apple.security.app-sandbox": true,
                 "com.apple.security.network.client": true,
                 "com.apple.security.personal-information.calendars": true,
+                "com.apple.security.application-groups": .array([.string(appGroup)]),
             ]),
             dependencies: [],
             settings: .settings(base: sharedSettings)
