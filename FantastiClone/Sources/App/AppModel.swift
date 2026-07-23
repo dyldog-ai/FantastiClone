@@ -27,6 +27,8 @@ final class AppModel {
     private(set) var itemsByDay: [Date: [CalendarItem]] = [:]
     private(set) var overdueTasks: [CalendarItem] = []
     private(set) var loadedInterval: DateInterval?
+    /// Bumped after every agenda load so lists can re-scroll to the selection.
+    private(set) var agendaVersion = 0
     private var lastLoadKey: String?
 
     var calendar: Calendar { settings.calendar }
@@ -90,6 +92,7 @@ final class AppModel {
         overdueTasks = await events.overdueAndUndatedReminders(calendarIDs: visibleCalendarIDs)
         itemsByDay = Self.group(items: eventItems + taskItems, calendar: calendar)
         lastLoadKey = agendaReloadKey
+        agendaVersion += 1
     }
 
     /// Buckets items by day, spreading multi-day events across every day they touch.

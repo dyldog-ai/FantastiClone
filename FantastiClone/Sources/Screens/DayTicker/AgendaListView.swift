@@ -19,13 +19,28 @@ struct AgendaListView: View {
             }
             .listStyle(.plain)
             .onAppear {
-                proxy.scrollTo(appModel.calendar.startOfDay(for: appModel.selectedDate), anchor: .top)
+                scrollToSelection(proxy, animated: false)
             }
             .onChange(of: appModel.selectedDate) {
-                withAnimation {
-                    proxy.scrollTo(appModel.calendar.startOfDay(for: appModel.selectedDate), anchor: .top)
-                }
+                scrollToSelection(proxy, animated: true)
             }
+            .onChange(of: appModel.agendaVersion) {
+                scrollToSelection(proxy, animated: false)
+            }
+        }
+    }
+
+    /// Scrolls to the selected day's section, or the nearest one after it.
+    private func scrollToSelection(_ proxy: ScrollViewProxy, animated: Bool) {
+        let selected = appModel.calendar.startOfDay(for: appModel.selectedDate)
+        let target = agendaDays.first { $0.date >= selected }?.date ?? agendaDays.last?.date
+        guard let target else { return }
+        if animated {
+            withAnimation {
+                proxy.scrollTo(target, anchor: .top)
+            }
+        } else {
+            proxy.scrollTo(target, anchor: .top)
         }
     }
 
