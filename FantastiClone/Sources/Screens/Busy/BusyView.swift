@@ -82,6 +82,12 @@ struct BusyView: View {
             label().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .buttonStyle(.plain)
+        .highPriorityGesture(
+            LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+                appModel.selectedDate = appModel.calendar.startOfDay(for: date)
+                appModel.viewKind = .list
+            }
+        )
     }
 
     /// All-day events, and anything starting before 5pm, count as "day".

@@ -8,4 +8,4 @@
 - [X] Should be able to create "Calendar Sets" like in Fantastical
 - [X] Remember last selected calendar view
 - [X] All day events should be across the top of the day in the list view, like in Fantastical. Also in widget views.
-- [ ] Long pressing on an event or a free space in the busy view should take me there in the list view
+- [X] Long pressing on an event or a free space in the busy view should take me there in the list view
