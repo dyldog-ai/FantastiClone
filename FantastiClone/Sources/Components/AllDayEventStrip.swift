@@ -26,7 +26,6 @@ struct AllDayEventStrip: View {
                     }
                 }
             }
-            .padding(.vertical, 2)
         }
         .scrollIndicators(.hidden)
     }

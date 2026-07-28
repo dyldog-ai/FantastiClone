@@ -17,6 +17,8 @@ struct AgendaListView: View {
         guard let interval = appModel.loadedInterval else { return [] }
         return appModel.agendaDays(in: interval)
     }
+    
+    private let spacing: CGFloat = 12
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -30,7 +32,7 @@ struct AgendaListView: View {
             .environment(\.defaultMinListRowHeight, 0)
             #if os(iOS)
             .listSectionSpacing(0)
-            .listRowSpacing(0)
+            .listRowSpacing(spacing)
             #endif
             .listSectionSeparator(.hidden)
             .coordinateSpace(name: Self.coordinateSpace)
@@ -103,7 +105,7 @@ struct AgendaListView: View {
                 AllDayEventStrip(items: allDayEvents) { item in
                     appModel.selectedItem = item
                 }
-                .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
+                .listRowInsets(.init(top: 0, leading: spacing, bottom: 0, trailing: spacing))
                 .listRowSeparator(.hidden)
             }
             if agendaItems.isEmpty, allDayEvents.isEmpty {
@@ -125,9 +127,9 @@ struct AgendaListView: View {
     private func dayHeader(_ day: DayAgenda) -> some View {
         HStack {
             Text(TimeFormatting.dayHeading(day.date, calendar: appModel.calendar))
-                .font(.akira(.subheadline))
+                .font(.akira(.caption))
                 .foregroundStyle(
-                    appModel.calendar.isDateInToday(day.date) ? Color.fantastical : .primary
+                    appModel.calendar.isDateInToday(day.date) ? Color.fantastical : .secondary
                 )
                 .background {
                     GeometryReader { geometry in
@@ -152,8 +154,8 @@ struct AgendaListView: View {
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity)
         .background(.thinMaterial)
-        .padding(.bottom, 8)
         .listRowInsets(.init())
+        .padding(.vertical, spacing)
     }
 
     private func itemRow(_ item: CalendarItem) -> some View {
@@ -166,7 +168,7 @@ struct AgendaListView: View {
         .contextMenu {
             ItemContextMenu(item: item)
         }
-        .listRowInsets(.init(top: 3, leading: 16, bottom: 3, trailing: 16))
+        .listRowInsets(.init(top: 0, leading: spacing, bottom: 0, trailing: spacing))
         .listRowSeparator(.hidden)
     }
 }
