@@ -103,24 +103,35 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-            } else if appModel.google.isSignedIn {
-                HStack {
-                    Label(appModel.google.accountEmail ?? "Google", systemImage: "checkmark.seal.fill")
-                        .foregroundStyle(Color.fantastical)
-                    Spacer()
-                    Button("Sign Out", role: .destructive) {
-                        appModel.google.signOut()
-                    }
+            } else {
+                ForEach(appModel.google.accounts) { account in
+                    accountRow(account)
                 }
-                Text("\(appModel.google.calendars.count) Google calendars connected.")
+                Button {
+                    Task { await appModel.google.addAccount() }
+                } label: {
+                    Label(
+                        appModel.google.isSignedIn ? "Add Another Account" : "Connect Google Calendar",
+                        systemImage: "person.badge.plus"
+                    )
+                }
+            }
+        }
+    }
+
+    private func accountRow(_ account: GoogleAccount) -> some View {
+        let calendarCount = appModel.google.calendars(for: account.id).count
+        return HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Label(account.email ?? "Google", systemImage: "checkmark.seal.fill")
+                    .foregroundStyle(Color.fantastical)
+                Text("\(calendarCount) calendar\(calendarCount == 1 ? "" : "s")")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            } else {
-                Button {
-                    Task { await appModel.google.signIn() }
-                } label: {
-                    Label("Connect Google Calendar", systemImage: "person.badge.plus")
-                }
+            }
+            Spacer()
+            Button("Sign Out", role: .destructive) {
+                appModel.google.signOut(accountID: account.id)
             }
         }
     }

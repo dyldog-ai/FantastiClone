@@ -1,29 +1,62 @@
 import Foundation
 import SwiftUI
 
-/// Direct Google Calendar integration: signs in with OAuth, lists the account's
-/// calendars, and reads/writes their events — the way Fantastical connects a
-/// Google account without relying on the OS calendar database.
+/// A connected Google account. Refresh tokens live in the Keychain (keyed by
+/// `id`); the email is cached here so accounts can be listed before any network
+/// call completes.
+struct GoogleAccount: Identifiable, Hashable, Codable {
+    let id: UUID
+    var email: String?
+}
+
+/// Direct Google Calendar integration: signs in one or more Google accounts with
+/// OAuth, lists each account's calendars, and reads/writes their events — the way
+/// Fantastical connects Google accounts without relying on the OS calendar database.
+///
+/// Calendar IDs are not unique across accounts (e.g. two accounts both see the
+/// same holiday calendar), so every calendar and event is exposed with a
+/// *composite* ID of the form `accountUUID␟rawCalendarID`. That keeps IDs globally
+/// unique for calendar sets and visibility, and lets mutations route back to the
+/// account that owns them.
 @MainActor
 @Observable
 final class GoogleCalendarService {
-    private let authenticator = GoogleAuthenticator()
+    private static let separator = "\u{1F}"
+    private static let accountsKey = "google.accounts"
+    private static let legacyRefreshTokenKey = "refreshToken"
 
-    private(set) var calendars: [CalendarInfo] = []
-    private(set) var accountEmail: String?
+    private(set) var accounts: [GoogleAccount] = []
     private(set) var lastError: String?
-    /// Changes whenever sign-in state or the calendar list changes, so the
+    /// Changes whenever the set of accounts or their calendars changes, so the
     /// agenda knows to reload.
     private(set) var stateToken = 0
 
-    private var calendarColorsByID: [String: Color] = [:]
+    private var authenticators: [UUID: GoogleAuthenticator] = [:]
+    private var calendarsByAccount: [UUID: [CalendarInfo]] = [:]
+    private var colorsByCompositeID: [String: Color] = [:]
+
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     var isConfigured: Bool { GoogleConfig.isConfigured }
-    var isSignedIn: Bool { accountEmail != nil }
+    var isSignedIn: Bool { !accounts.isEmpty }
+
+    /// Every Google calendar across all accounts, each with a composite ID.
+    var calendars: [CalendarInfo] {
+        accounts.flatMap { calendarsByAccount[$0.id] ?? [] }
+    }
+
+    /// The calendars belonging to a single account (for grouped display).
+    func calendars(for accountID: UUID) -> [CalendarInfo] {
+        calendarsByAccount[accountID] ?? []
+    }
 
     func isGoogleCalendar(_ id: String?) -> Bool {
         guard let id else { return false }
-        return calendarColorsByID.keys.contains(id)
+        return colorsByCompositeID.keys.contains(id)
     }
 
     func dismissError() {
@@ -32,56 +65,114 @@ final class GoogleCalendarService {
 
     // MARK: - Session lifecycle
 
-    /// Restores a prior session on launch if a refresh token is stored.
+    /// Restores previously connected accounts on launch.
     func restore() async {
-        guard isConfigured, authenticator.hasStoredSession else { return }
-        await loadAccount()
-    }
-
-    func signIn() async {
-        do {
-            try await authenticator.signIn()
-            await loadAccount()
-        } catch {
-            lastError = error.localizedDescription
+        guard isConfigured else { return }
+        migrateLegacyAccountIfNeeded()
+        accounts = loadAccounts()
+        for account in accounts {
+            await loadAccount(account.id)
         }
-    }
-
-    func signOut() {
-        authenticator.signOut()
-        calendars = []
-        calendarColorsByID = [:]
-        accountEmail = nil
         stateToken += 1
     }
 
-    private func loadAccount() async {
+    /// Runs the interactive OAuth flow and adds the resulting account.
+    func addAccount() async {
+        guard isConfigured else {
+            lastError = GoogleError.notConfigured.localizedDescription
+            return
+        }
+        let id = UUID()
+        let auth = authenticator(for: id)
         do {
-            let token = try await authenticator.validAccessToken()
-            accountEmail = try await fetchEmail(token: token)
-            try await reloadCalendars(token: token)
+            try await auth.signIn()
+            let token = try await auth.validAccessToken()
+            let email = try await fetchEmail(token: token)
+            // Re-authenticating an already-connected account replaces it rather
+            // than creating a duplicate.
+            if let email {
+                for existing in accounts where existing.email == email {
+                    removeAccountData(existing.id)
+                }
+                accounts.removeAll { $0.email == email }
+            }
+            calendarsByAccount[id] = try await fetchCalendars(accountID: id, email: email, token: token)
+            accounts.append(GoogleAccount(id: id, email: email))
+            saveAccounts()
             stateToken += 1
+        } catch {
+            // Roll back the half-created account so a failed attempt leaves no trace.
+            removeAccountData(id)
+            lastError = error.localizedDescription
+        }
+    }
+
+    /// Signs out a single account, forgetting its token and calendars.
+    func signOut(accountID: UUID) {
+        removeAccountData(accountID)
+        accounts.removeAll { $0.id == accountID }
+        saveAccounts()
+        stateToken += 1
+    }
+
+    /// Signs out every connected account.
+    func signOutAll() {
+        for account in accounts { removeAccountData(account.id) }
+        accounts = []
+        saveAccounts()
+        stateToken += 1
+    }
+
+    private func loadAccount(_ id: UUID) async {
+        do {
+            let token = try await authenticator(for: id).validAccessToken()
+            let email = try await fetchEmail(token: token)
+            if let index = accounts.firstIndex(where: { $0.id == id }) {
+                accounts[index].email = email ?? accounts[index].email
+            }
+            calendarsByAccount[id] = try await fetchCalendars(
+                accountID: id, email: email ?? accounts.first { $0.id == id }?.email, token: token
+            )
+            saveAccounts()
         } catch {
             lastError = error.localizedDescription
         }
+    }
+
+    private func authenticator(for id: UUID) -> GoogleAuthenticator {
+        if let existing = authenticators[id] { return existing }
+        let authenticator = GoogleAuthenticator(refreshTokenKey: "refreshToken.\(id.uuidString)")
+        authenticators[id] = authenticator
+        return authenticator
+    }
+
+    /// Clears all in-memory and Keychain state for an account (but not the
+    /// `accounts` list — callers decide whether to keep the record).
+    private func removeAccountData(_ id: UUID) {
+        authenticator(for: id).signOut()
+        authenticators[id] = nil
+        calendarsByAccount[id] = nil
+        colorsByCompositeID = colorsByCompositeID.filter { Self.accountID(from: $0.key) != id }
     }
 
     // MARK: - Calendars
 
-    private func reloadCalendars(token: String) async throws {
+    private func fetchCalendars(
+        accountID: UUID, email: String?, token: String
+    ) async throws -> [CalendarInfo] {
         let url = GoogleConfig.apiBase.appending(path: "users/me/calendarList")
         let list: GoogleAPI.CalendarList = try await get(url: url, token: token)
-        let entries = list.items ?? []
-        calendars = entries.map { entry in
+        return (list.items ?? []).map { entry in
             let color = Color(hex: entry.backgroundColor) ?? .fantastical
-            calendarColorsByID[entry.id] = color
+            let composite = Self.compositeID(account: accountID, rawID: entry.id)
+            colorsByCompositeID[composite] = color
             let writable = entry.accessRole == "owner" || entry.accessRole == "writer"
             return CalendarInfo(
-                id: entry.id,
+                id: composite,
                 kind: .events,
                 title: entry.summary ?? entry.id,
                 color: color,
-                sourceName: "Google",
+                sourceName: email ?? "Google",
                 allowsModifications: writable,
                 isSubscribed: entry.primary != true
             )
@@ -97,28 +188,30 @@ final class GoogleCalendarService {
 
     func events(in interval: DateInterval, calendarIDs: Set<String>?) async -> [CalendarItem] {
         guard isSignedIn else { return [] }
-        let visible = calendars.filter { calendar in
-            calendarIDs?.contains(calendar.id) ?? true
-        }
-        guard !visible.isEmpty else { return [] }
-        do {
-            let token = try await authenticator.validAccessToken()
-            var results: [CalendarItem] = []
-            for calendar in visible {
-                results += try await fetchEvents(
-                    calendarID: calendar.id, token: token, interval: interval
-                )
+        var results: [CalendarItem] = []
+        for account in accounts {
+            let visible = (calendarsByAccount[account.id] ?? []).filter { calendar in
+                calendarIDs?.contains(calendar.id) ?? true
             }
-            return results
-        } catch {
-            lastError = error.localizedDescription
-            return []
+            guard !visible.isEmpty else { continue }
+            do {
+                let token = try await authenticator(for: account.id).validAccessToken()
+                for calendar in visible {
+                    results += try await fetchEvents(
+                        compositeID: calendar.id, token: token, interval: interval
+                    )
+                }
+            } catch {
+                lastError = error.localizedDescription
+            }
         }
+        return results
     }
 
     private func fetchEvents(
-        calendarID: String, token: String, interval: DateInterval
+        compositeID: String, token: String, interval: DateInterval
     ) async throws -> [CalendarItem] {
+        let calendarID = Self.rawCalendarID(compositeID)
         var components = URLComponents(
             url: GoogleConfig.apiBase.appending(path: "calendars/\(calendarID)/events"),
             resolvingAgainstBaseURL: false
@@ -131,35 +224,86 @@ final class GoogleCalendarService {
             URLQueryItem(name: "maxResults", value: "2500"),
         ]
         let list: GoogleAPI.EventList = try await get(url: components.url!, token: token)
-        let color = calendarColorsByID[calendarID] ?? .fantastical
+        let color = colorsByCompositeID[compositeID] ?? .fantastical
         return (list.items ?? [])
             .filter { $0.status != "cancelled" }
-            .compactMap { CalendarItem(googleEvent: $0, calendarID: calendarID, color: color) }
+            .compactMap { CalendarItem(googleEvent: $0, calendarID: compositeID, color: color) }
     }
 
     // MARK: - Mutations
 
     func create(draft: EventDraft) async throws {
-        guard let calendarID = draft.calendarID else { throw GoogleError.api("No calendar selected") }
-        let token = try await authenticator.validAccessToken()
+        let (accountID, calendarID) = try resolve(draft.calendarID)
+        let token = try await authenticator(for: accountID).validAccessToken()
         let url = GoogleConfig.apiBase.appending(path: "calendars/\(calendarID)/events")
         try await send(method: "POST", url: url, token: token, body: GoogleEventBody.json(from: draft))
         stateToken += 1
     }
 
     func update(eventID: String, draft: EventDraft) async throws {
-        guard let calendarID = draft.calendarID else { throw GoogleError.api("No calendar selected") }
-        let token = try await authenticator.validAccessToken()
+        let (accountID, calendarID) = try resolve(draft.calendarID)
+        let token = try await authenticator(for: accountID).validAccessToken()
         let url = GoogleConfig.apiBase.appending(path: "calendars/\(calendarID)/events/\(eventID)")
         try await send(method: "PATCH", url: url, token: token, body: GoogleEventBody.json(from: draft))
         stateToken += 1
     }
 
-    func delete(calendarID: String, eventID: String) async throws {
-        let token = try await authenticator.validAccessToken()
+    func delete(calendarID compositeID: String, eventID: String) async throws {
+        let (accountID, calendarID) = try resolve(compositeID)
+        let token = try await authenticator(for: accountID).validAccessToken()
         let url = GoogleConfig.apiBase.appending(path: "calendars/\(calendarID)/events/\(eventID)")
         try await send(method: "DELETE", url: url, token: token, body: nil)
         stateToken += 1
+    }
+
+    /// Splits a composite calendar ID into its owning account and raw calendar ID.
+    private func resolve(_ compositeID: String?) throws -> (accountID: UUID, calendarID: String) {
+        guard let compositeID, let accountID = Self.accountID(from: compositeID) else {
+            throw GoogleError.api("No calendar selected")
+        }
+        return (accountID, Self.rawCalendarID(compositeID))
+    }
+
+    // MARK: - Composite calendar IDs
+
+    static func compositeID(account: UUID, rawID: String) -> String {
+        "\(account.uuidString)\(separator)\(rawID)"
+    }
+
+    static func accountID(from compositeID: String) -> UUID? {
+        guard let range = compositeID.range(of: separator) else { return nil }
+        return UUID(uuidString: String(compositeID[..<range.lowerBound]))
+    }
+
+    static func rawCalendarID(_ compositeID: String) -> String {
+        guard let range = compositeID.range(of: separator) else { return compositeID }
+        return String(compositeID[range.upperBound...])
+    }
+
+    // MARK: - Account persistence
+
+    private func loadAccounts() -> [GoogleAccount] {
+        guard let data = defaults.data(forKey: Self.accountsKey),
+              let decoded = try? JSONDecoder().decode([GoogleAccount].self, from: data) else { return [] }
+        return decoded
+    }
+
+    private func saveAccounts() {
+        if let data = try? JSONEncoder().encode(accounts) {
+            defaults.set(data, forKey: Self.accountsKey)
+        }
+    }
+
+    /// Adopts a token stored by the earlier single-account build so an existing
+    /// sign-in survives the upgrade.
+    private func migrateLegacyAccountIfNeeded() {
+        guard loadAccounts().isEmpty,
+              let token = KeychainStore.get(Self.legacyRefreshTokenKey) else { return }
+        let id = UUID()
+        KeychainStore.set(token, for: "refreshToken.\(id.uuidString)")
+        KeychainStore.delete(Self.legacyRefreshTokenKey)
+        accounts = [GoogleAccount(id: id, email: nil)]
+        saveAccounts()
     }
 
     // MARK: - Networking

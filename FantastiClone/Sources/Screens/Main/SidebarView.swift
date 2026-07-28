@@ -100,9 +100,9 @@ struct SidebarView: View {
                 calendarRow(calendar, visible: visible)
             }
         }
-        if appModel.google.isSignedIn {
-            Section("Google") {
-                ForEach(appModel.google.calendars) { calendar in
+        ForEach(appModel.google.accounts) { account in
+            Section(account.email ?? "Google") {
+                ForEach(appModel.google.calendars(for: account.id)) { calendar in
                     calendarRow(calendar, visible: visible)
                 }
             }
@@ -148,7 +148,7 @@ struct SidebarView: View {
         } else {
             var set = CalendarSet(
                 name: "Custom",
-                eventCalendarIDs: Set(appModel.events.eventCalendars.map(\.id)),
+                eventCalendarIDs: Set(appModel.allEventCalendars.map(\.id)),
                 reminderListIDs: Set(appModel.events.reminderLists.map(\.id))
             )
             if calendar.kind == .events {

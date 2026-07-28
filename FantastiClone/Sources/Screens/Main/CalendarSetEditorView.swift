@@ -21,7 +21,7 @@ struct CalendarSetEditorView: View {
                     TextField("Set Name", text: $set.name)
                 }
                 Section("Calendars") {
-                    ForEach(appModel.events.eventCalendars) { calendar in
+                    ForEach(appModel.allEventCalendars) { calendar in
                         toggleRow(calendar, ids: $set.eventCalendarIDs)
                     }
                 }

@@ -4,20 +4,23 @@ let appGroup = "group.com.dylanelliott.FantastiClone"
 
 let infoPlist: [String: Plist.Value] = [
     "CFBundleDisplayName": "FantastiClone",
-    "NSCalendarsFullAccessUsageDescription": "FantastiClone shows and manages your calendar events.",
-    "NSRemindersFullAccessUsageDescription": "FantastiClone shows and manages your tasks and reminders.",
-    "NSLocationWhenInUseUsageDescription": "FantastiClone uses your location to show local weather in your calendar.",
+    "NSCalendarsFullAccessUsageDescription":
+        "FantastiClone shows and manages your calendar events.",
+    "NSRemindersFullAccessUsageDescription":
+        "FantastiClone shows and manages your tasks and reminders.",
+    "NSLocationWhenInUseUsageDescription":
+        "FantastiClone uses your location to show local weather in your calendar.",
     "UILaunchScreen": [:],
     "UIApplicationSceneManifest": [
-        "UIApplicationSupportsMultipleScenes": true,
+        "UIApplicationSupportsMultipleScenes": true
     ],
     // Google OAuth: fill in with your own client ID from Google Cloud Console.
     // The URL scheme must be the reversed client ID for the OAuth redirect to return.
-    "GIDClientID": "",
+    "GIDClientID": "266041064690-5ek1a6sn5f8nrpmggs58crbl9d6d5qn3.apps.googleusercontent.com",
     "CFBundleURLTypes": [
         [
-            "CFBundleURLSchemes": ["com.dylanelliott.FantastiClone"],
-        ],
+            "CFBundleURLSchemes": ["com.dylanelliott.FantastiClone"]
+        ]
     ],
 ]
 
@@ -27,7 +30,7 @@ let widgetInfoPlist: [String: Plist.Value] = [
     "NSRemindersFullAccessUsageDescription": "FantastiClone widgets show your tasks.",
     "NSLocationWhenInUseUsageDescription": "FantastiClone widgets show local weather.",
     "NSExtension": [
-        "NSExtensionPointIdentifier": "com.apple.widgetkit-extension",
+        "NSExtensionPointIdentifier": "com.apple.widgetkit-extension"
     ],
 ]
 
@@ -59,11 +62,12 @@ let project = Project(
                 "com.apple.security.application-groups": .array([.string(appGroup)]),
             ]),
             dependencies: [.target(name: "FantastiCloneWidgets")],
-            settings: .settings(base: sharedSettings.merging([
-                "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
-                "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
-                "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
-            ]) { _, new in new })
+            settings: .settings(
+                base: sharedSettings.merging([
+                    "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+                    "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
+                    "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+                ]) { _, new in new })
         ),
         .target(
             name: "FantastiCloneWidgets",
@@ -73,7 +77,7 @@ let project = Project(
             deploymentTargets: .multiplatform(iOS: "18.0", macOS: "15.0"),
             infoPlist: .extendingDefault(with: widgetInfoPlist),
             buildableFolders: [
-                "FantastiCloneWidgets/Sources",
+                "FantastiCloneWidgets/Sources"
             ],
             entitlements: .dictionary([
                 "com.apple.security.app-sandbox": true,
@@ -92,7 +96,7 @@ let project = Project(
             deploymentTargets: .multiplatform(iOS: "18.0", macOS: "15.0"),
             infoPlist: .default,
             buildableFolders: [
-                "FantastiCloneTests/Sources",
+                "FantastiCloneTests/Sources"
             ],
             dependencies: [.target(name: "FantastiClone")]
         ),

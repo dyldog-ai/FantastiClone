@@ -6,18 +6,29 @@ import Foundation
 /// the Keychain so sign-in survives relaunches.
 @MainActor
 final class GoogleAuthenticator: NSObject {
-    private static let refreshTokenKey = "refreshToken"
+    /// The Keychain account under which this authenticator's refresh token is
+    /// stored. Each Google account uses a distinct key so several can coexist.
+    private let refreshTokenKey: String
+
+    init(refreshTokenKey: String) {
+        self.refreshTokenKey = refreshTokenKey
+        super.init()
+    }
 
     private var accessToken: String?
     private var expiry: Date?
     private var webSession: ASWebAuthenticationSession?
+    /// Captured on the main actor before the session starts. ASWebAuthenticationSession
+    /// may request the anchor from a background XPC queue (notably on macOS), so we can't
+    /// touch the app's windows there — we hand back this precomputed value instead.
+    private nonisolated(unsafe) var presentationAnchor: ASPresentationAnchor?
 
     var hasStoredSession: Bool {
-        KeychainStore.get(Self.refreshTokenKey) != nil
+        KeychainStore.get(refreshTokenKey) != nil
     }
 
     func signOut() {
-        KeychainStore.delete(Self.refreshTokenKey)
+        KeychainStore.delete(refreshTokenKey)
         accessToken = nil
         expiry = nil
     }
@@ -53,7 +64,9 @@ final class GoogleAuthenticator: NSObject {
         try await withCheckedThrowingContinuation { continuation in
             let session = ASWebAuthenticationSession(
                 url: url, callbackURLScheme: GoogleConfig.callbackScheme
-            ) { callbackURL, error in
+            ) { @Sendable callbackURL, error in
+                // Delivered on a background XPC queue (macOS), so this must run
+                // non-isolated; otherwise the main-actor executor check traps.
                 if let callbackURL {
                     continuation.resume(returning: callbackURL)
                 } else if let error = error as? ASWebAuthenticationSessionError,
@@ -65,6 +78,7 @@ final class GoogleAuthenticator: NSObject {
             }
             session.presentationContextProvider = self
             session.prefersEphemeralWebBrowserSession = false
+            presentationAnchor = Self.makeAnchor()
             webSession = session
             if !session.start() {
                 continuation.resume(throwing: GoogleError.authorizationFailed)
@@ -85,7 +99,12 @@ final class GoogleAuthenticator: NSObject {
         let response = try await postToken(form: form)
         apply(response)
         if let refresh = response.refresh_token {
-            KeychainStore.set(refresh, for: Self.refreshTokenKey)
+            KeychainStore.set(refresh, for: refreshTokenKey)
+        }
+        let granted = response.scope ?? "(none)"
+        print("[Google] granted scopes: \(granted)")
+        if !granted.contains("auth/calendar") {
+            print("[Google] WARNING: calendar scope not granted — enable the Calendar API and add the scope to the OAuth consent screen, then sign out and reconnect.")
         }
     }
 
@@ -94,7 +113,7 @@ final class GoogleAuthenticator: NSObject {
         if let accessToken, let expiry, expiry > Date.now.addingTimeInterval(60) {
             return accessToken
         }
-        guard let refresh = KeychainStore.get(Self.refreshTokenKey) else {
+        guard let refresh = KeychainStore.get(refreshTokenKey) else {
             throw GoogleError.notSignedIn
         }
         let form = [
@@ -129,6 +148,7 @@ final class GoogleAuthenticator: NSObject {
     }
 
     private struct TokenResponse: Decodable {
+        let scope: String?
         let access_token: String
         let expires_in: Int?
         let refresh_token: String?
@@ -136,16 +156,25 @@ final class GoogleAuthenticator: NSObject {
     }
 }
 
+extension GoogleAuthenticator {
+    /// Resolves the window to anchor the auth sheet to. Must run on the main actor.
+    @MainActor
+    static func makeAnchor() -> ASPresentationAnchor {
+        #if os(macOS)
+        return NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first ?? ASPresentationAnchor()
+        #else
+        let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
+        return scene?.keyWindow ?? ASPresentationAnchor()
+        #endif
+    }
+}
+
 extension GoogleAuthenticator: ASWebAuthenticationPresentationContextProviding {
     nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        MainActor.assumeIsolated {
-            #if os(macOS)
-            NSApplication.shared.keyWindow ?? NSApplication.shared.windows.first ?? ASPresentationAnchor()
-            #else
-            let scene = UIApplication.shared.connectedScenes.first { $0.activationState == .foregroundActive } as? UIWindowScene
-            return scene?.keyWindow ?? ASPresentationAnchor()
-            #endif
-        }
+        // Called by the framework on an arbitrary queue (a background XPC queue on
+        // macOS), so we return the anchor captured on the main actor at start time
+        // rather than touching the window hierarchy here.
+        presentationAnchor ?? ASPresentationAnchor()
     }
 }
 
