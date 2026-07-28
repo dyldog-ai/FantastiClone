@@ -13,6 +13,7 @@ iCloud (or Google/Exchange accounts configured in System Settings) automatically
   (`!`, `!!`, `!!!`), `note:` notes, and task keywords ("task", "todo", "remind me to").
 - **Six views** — DayTicker list, Day, Week, Month, Quarter, and Year (⌘1–⌘6 on Mac).
 - **Tasks** — reminders shown inline with events, checkbox completion, overdue section.
+- **Multiple alerts** — add several alert times to an event or task. On iOS 26+, alerts use AlarmKit for a prominent, system-managed alarm experience; other platforms use local notifications.
 - **Calendar sets** — named groups of calendars/lists with quick switching.
 - **Weather** — 10-day forecast in the DayTicker and day headers (Open-Meteo, no API key;
   set your city in Settings).

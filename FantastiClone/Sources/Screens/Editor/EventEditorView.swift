@@ -8,7 +8,6 @@ struct EventEditorView: View {
     @State private var draft: EventDraft
     @State private var hasRecurrence: Bool
     @State private var recurrence: EventDraft.Recurrence
-    @State private var alertMinutes: Int
     @State private var urlText: String
     @State private var attendeesText: String
 
@@ -16,7 +15,6 @@ struct EventEditorView: View {
         _draft = State(initialValue: draft)
         _hasRecurrence = State(initialValue: draft.recurrence != nil)
         _recurrence = State(initialValue: draft.recurrence ?? .init(frequency: .weekly))
-        _alertMinutes = State(initialValue: draft.alarmOffsetsMinutes.first ?? -1)
         _urlText = State(initialValue: draft.url?.absoluteString ?? "")
         _attendeesText = State(initialValue: draft.attendeeNames.joined(separator: ", "))
     }
@@ -62,12 +60,12 @@ struct EventEditorView: View {
             dateSection
             calendarSection
             Section {
-                alertPicker
                 recurrenceControls
                 if draft.isTask {
                     priorityPicker
                 }
             }
+            alertSection
             Section {
                 if !draft.isTask {
                     TextField("Invitees (comma separated)", text: $attendeesText)
@@ -123,17 +121,44 @@ struct EventEditorView: View {
         }
     }
 
-    private var alertPicker: some View {
-        Picker("Alert", selection: $alertMinutes) {
-            Text("None").tag(-1)
-            Text("At time of event").tag(0)
-            Text("5 minutes before").tag(5)
-            Text("10 minutes before").tag(10)
-            Text("15 minutes before").tag(15)
-            Text("30 minutes before").tag(30)
-            Text("1 hour before").tag(60)
-            Text("2 hours before").tag(120)
-            Text("1 day before").tag(1440)
+    private var alertSection: some View {
+        Section("Alerts") {
+            if draft.alarmOffsetsMinutes.isEmpty {
+                Text("No alerts")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(draft.alarmOffsetsMinutes, id: \.self) { offset in
+                    HStack {
+                        Text(Self.alertLabel(for: offset))
+                        Spacer()
+                        Button("Remove", role: .destructive) {
+                            draft.alarmOffsetsMinutes.removeAll { $0 == offset }
+                        }
+                    }
+                }
+            }
+
+            Menu("Add Alert", systemImage: "plus") {
+                ForEach(Self.availableAlertOffsets, id: \.self) { offset in
+                    Button(Self.alertLabel(for: offset)) {
+                        draft.alarmOffsetsMinutes.append(offset)
+                        draft.alarmOffsetsMinutes.sort(by: >)
+                    }
+                    .disabled(draft.alarmOffsetsMinutes.contains(offset))
+                }
+            }
+        }
+    }
+
+    private static let availableAlertOffsets = [0, 5, 10, 15, 30, 60, 120, 1440]
+
+    private static func alertLabel(for offset: Int) -> String {
+        switch offset {
+        case 0: "At time of event"
+        case 60: "1 hour before"
+        case 120: "2 hours before"
+        case 1440: "1 day before"
+        default: "\(offset) minutes before"
         }
     }
 
@@ -201,7 +226,6 @@ struct EventEditorView: View {
 
     private func save() {
         var final = draft
-        final.alarmOffsetsMinutes = alertMinutes >= 0 ? [alertMinutes] : []
         final.recurrence = hasRecurrence ? recurrence : nil
         final.url = urlText.trimmingCharacters(in: .whitespaces).nilIfEmpty.flatMap { URL(string: $0) }
         final.attendeeNames = attendeesText

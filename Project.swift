@@ -8,6 +8,8 @@ let infoPlist: [String: Plist.Value] = [
         "FantastiClone shows and manages your calendar events.",
     "NSRemindersFullAccessUsageDescription":
         "FantastiClone shows and manages your tasks and reminders.",
+    "NSAlarmKitUsageDescription":
+        "FantastiClone uses alarms for prominent event alerts.",
     "NSLocationWhenInUseUsageDescription":
         "FantastiClone uses your location to show local weather in your calendar.",
     "UILaunchScreen": [:],

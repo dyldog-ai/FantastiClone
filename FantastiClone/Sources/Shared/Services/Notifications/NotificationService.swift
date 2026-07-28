@@ -1,12 +1,15 @@
 import Foundation
 import UserNotifications
 
-/// Schedules local notifications for upcoming event and task alerts.
+#if os(iOS)
+import AlarmKit
+#endif
+
+/// Schedules alerts for upcoming events and tasks.
 ///
-/// The system Calendar only delivers EKAlarm notifications when its own
-/// account settings allow it, and Google events pulled in via the API have no
-/// on-device alarms at all. To make alerts reliable regardless of source, we
-/// schedule our own `UNCalendarNotificationTrigger` for every upcoming alarm.
+/// On iOS 26 and later, alarms use AlarmKit, which presents an interruptive,
+/// system-managed alarm experience. Other platforms, and devices where AlarmKit
+/// access is unavailable, use local notifications as a fallback.
 @MainActor
 final class NotificationService {
     /// iOS keeps at most 64 pending notifications per app; stay well under.
@@ -20,11 +23,44 @@ final class NotificationService {
     func requestAuthorization() async {
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         isAuthorized = granted
+
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            _ = try? await AlarmManager.shared.requestAuthorization()
+        }
+        #endif
     }
 
     /// Replaces all previously scheduled alerts with ones derived from `items`.
     /// Only future fire times are scheduled, soonest first, up to the cap.
     func reschedule(with items: [CalendarItem], calendar: Calendar) async {
+        let upcoming = upcomingAlerts(from: items)
+        let alarmKitAlertIDs = await rescheduleAlarmKitAlerts(upcoming)
+        await rescheduleLocalNotifications(
+            upcoming.filter { !alarmKitAlertIDs.contains($0.identifier) },
+            calendar: calendar
+        )
+    }
+
+    private func upcomingAlerts(from items: [CalendarItem]) -> [ScheduledAlert] {
+        let now = Date.now
+        return Array(
+            items
+                .filter { !$0.isCompleted }
+                .flatMap { item in
+                    item.alarmOffsetsMinutes.compactMap { offset -> ScheduledAlert? in
+                        guard let start = item.startDate else { return nil }
+                        let fireDate = start.addingTimeInterval(TimeInterval(-offset * 60))
+                        guard fireDate > now else { return nil }
+                        return ScheduledAlert(item: item, offset: offset, fireDate: fireDate)
+                    }
+                }
+                .sorted { $0.fireDate < $1.fireDate }
+                .prefix(Self.maxScheduled)
+        )
+    }
+
+    private func rescheduleLocalNotifications(_ alerts: [ScheduledAlert], calendar: Calendar) async {
         guard isAuthorized else { return }
 
         // Clear our own pending requests (leave any from other sources untouched).
@@ -32,24 +68,10 @@ final class NotificationService {
         let ours = pending.map(\.identifier).filter { $0.hasPrefix(Self.idPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: ours)
 
-        let now = Date.now
-        let upcoming = items
-            .filter { !$0.isCompleted }
-            .flatMap { item in
-                item.alarmOffsetsMinutes.compactMap { offset -> ScheduledAlert? in
-                    guard let start = item.startDate else { return nil }
-                    let fireDate = start.addingTimeInterval(TimeInterval(-offset * 60))
-                    guard fireDate > now else { return nil }
-                    return ScheduledAlert(item: item, offset: offset, fireDate: fireDate)
-                }
-            }
-            .sorted { $0.fireDate < $1.fireDate }
-            .prefix(Self.maxScheduled)
-
-        for alert in upcoming {
+        for alert in alerts {
             let content = UNMutableNotificationContent()
             content.title = alert.item.title
-            content.body = Self.body(for: alert, calendar: calendar)
+            content.body = Self.body(for: alert)
             content.sound = .default
 
             let components = calendar.dateComponents(
@@ -57,7 +79,7 @@ final class NotificationService {
             )
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
             let request = UNNotificationRequest(
-                identifier: "\(Self.idPrefix)\(alert.item.id).\(alert.offset)",
+                identifier: "\(Self.idPrefix)\(alert.identifier)",
                 content: content,
                 trigger: trigger
             )
@@ -65,20 +87,97 @@ final class NotificationService {
         }
     }
 
+    #if os(iOS)
+    @available(iOS 26.0, *)
+    private struct EventAlarmMetadata: AlarmMetadata {}
+
+    @available(iOS 26.0, *)
+    private static let alarmIdentifiersKey = "fantasticlone.alarm-kit-identifiers"
+
+    /// AlarmKit IDs must be UUIDs, so retain the generated IDs in order to
+    /// cancel and replace only alarms owned by this app on the next refresh.
+    @available(iOS 26.0, *)
+    private func scheduleAlarmKitAlerts(_ alerts: [ScheduledAlert]) async -> Set<String> {
+        let defaults = UserDefaults.standard
+        let existing = defaults.dictionary(forKey: Self.alarmIdentifiersKey) as? [String: String] ?? [:]
+        for identifier in existing.values.compactMap(UUID.init(uuidString:)) {
+            try? AlarmManager.shared.cancel(id: identifier)
+        }
+
+        guard AlarmManager.shared.authorizationState == .authorized else {
+            defaults.removeObject(forKey: Self.alarmIdentifiersKey)
+            return []
+        }
+
+        var identifiers: [String: String] = [:]
+        var scheduled = Set<String>()
+        for alert in alerts {
+            let identifier = UUID()
+            let presentation = alarmPresentation(title: alert.item.title)
+            let attributes = AlarmAttributes<EventAlarmMetadata>(
+                presentation: presentation,
+                tintColor: .fantastical
+            )
+            let configuration = AlarmManager.AlarmConfiguration.alarm(
+                schedule: .fixed(alert.fireDate),
+                attributes: attributes,
+                sound: .default
+            )
+
+            do {
+                _ = try await AlarmManager.shared.schedule(id: identifier, configuration: configuration)
+                identifiers[alert.identifier] = identifier.uuidString
+                scheduled.insert(alert.identifier)
+            } catch {
+                continue
+            }
+        }
+        defaults.set(identifiers, forKey: Self.alarmIdentifiersKey)
+        return scheduled
+    }
+
+    @available(iOS 26.0, *)
+    private func alarmPresentation(title: String) -> AlarmPresentation {
+        let title = LocalizedStringResource(stringLiteral: title)
+        if #available(iOS 26.1, *) {
+            return AlarmPresentation(alert: .init(title: title))
+        }
+        let dismissButton = AlarmButton(
+            text: "Dismiss",
+            textColor: .white,
+            systemImageName: "xmark"
+        )
+        return AlarmPresentation(alert: .init(title: title, stopButton: dismissButton))
+    }
+    #endif
+
+    private func rescheduleAlarmKitAlerts(_ alerts: [ScheduledAlert]) async -> Set<String> {
+        #if os(iOS)
+        if #available(iOS 26.0, *) {
+            return await scheduleAlarmKitAlerts(alerts)
+        }
+        #endif
+        return []
+    }
+
     private struct ScheduledAlert {
         let item: CalendarItem
         let offset: Int
         let fireDate: Date
+
+        var identifier: String {
+            "\(item.id).\(offset).\(Int(fireDate.timeIntervalSince1970))"
+        }
     }
 
-    private static func body(for alert: ScheduledAlert, calendar: Calendar) -> String {
+    private static func body(for alert: ScheduledAlert) -> String {
         guard let start = alert.item.startDate else { return "" }
         if alert.item.isAllDay {
             return alert.item.isTask ? "Due today" : "All-day"
         }
         let time = start.formatted(date: .omitted, time: .shortened)
         if alert.offset <= 0 { return time }
-        return "\(time) — in \(Self.offsetPhrase(alert.offset))"
+        return "\(time) — in \(offsetPhrase(alert.offset))"
     }
 
     /// "10 minutes", "1 hour", "1 day" — a compact lead-time phrase.
