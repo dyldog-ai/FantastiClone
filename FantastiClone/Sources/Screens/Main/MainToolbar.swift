@@ -36,6 +36,7 @@ struct MainToolbar: ToolbarContent {
                 Button("Today", systemImage: "calendar.circle") {
                     appModel.goToToday()
                 }
+                busyToggleButton
                 Button("Go to Date", systemImage: "arrow.turn.right.down") {
                     appModel.goToDatePresented = true
                 }
@@ -59,6 +60,9 @@ struct MainToolbar: ToolbarContent {
                 Button("Today", systemImage: "calendar") {
                     appModel.goToToday()
                 }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                busyToggleButton
             }
 
             if #available(iOS 26.0, *) {
@@ -93,6 +97,15 @@ struct MainToolbar: ToolbarContent {
             }
         }
         #endif
+    }
+
+    private var busyToggleButton: some View {
+        Button(
+            appModel.viewKind == .busy ? "Show List" : "Show Busy",
+            systemImage: appModel.viewKind == .busy ? CalendarViewKind.list.symbolName : CalendarViewKind.busy.symbolName
+        ) {
+            appModel.viewKind = appModel.viewKind == .busy ? .list : .busy
+        }
     }
 
     private var calendarSetName: String {
