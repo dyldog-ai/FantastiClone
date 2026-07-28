@@ -29,6 +29,10 @@ struct BusyView: View {
             }
         }
         .background(Color.black)
+        // Busy's rainbow uses SwiftUI's system colors, which shift with the app's
+        // light/dark theme. Pin light-mode resolution so it always renders the
+        // original's vivid palette regardless of the rest of the app's appearance.
+        .environment(\.colorScheme, .light)
         .task(id: appModel.google.stateToken) {
             appModel.seedBusySetIfNeeded()
         }
