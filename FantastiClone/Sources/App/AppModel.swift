@@ -15,7 +15,9 @@ final class AppModel {
     let notifications = NotificationService()
 
     var selectedDate: Date = Calendar.current.startOfDay(for: .now)
-    var viewKind: CalendarViewKind = .list
+    var viewKind: CalendarViewKind {
+        didSet { settings.lastSelectedCalendarView = viewKind }
+    }
     var searchPresented = false
     var goToDatePresented = false
     var calendarsPresented = false
@@ -34,6 +36,10 @@ final class AppModel {
     /// Bumped after every agenda load so lists can re-scroll to the selection.
     private(set) var agendaVersion = 0
     private var lastLoadKey: String?
+
+    init() {
+        viewKind = settings.lastSelectedCalendarView
+    }
 
     var calendar: Calendar { settings.calendar }
 

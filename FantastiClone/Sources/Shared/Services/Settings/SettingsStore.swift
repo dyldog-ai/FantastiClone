@@ -84,6 +84,10 @@ final class SettingsStore {
         didSet { defaults.set(showCompletedTasks, forKey: "showCompletedTasks") }
     }
 
+    var lastSelectedCalendarView: CalendarViewKind {
+        didSet { defaults.set(lastSelectedCalendarView.rawValue, forKey: "lastSelectedCalendarView") }
+    }
+
     private var calendarProminentAlertPreferences: [String: ProminentAlertPreference]
     private var eventProminentAlertPreferences: [String: ProminentAlertPreference]
 
@@ -107,6 +111,9 @@ final class SettingsStore {
         weatherCity = defaults.string(forKey: "weatherCity") ?? ""
         showWeekNumbers = defaults.bool(forKey: "showWeekNumbers")
         showCompletedTasks = defaults.object(forKey: "showCompletedTasks") as? Bool ?? true
+        lastSelectedCalendarView = CalendarViewKind(
+            rawValue: defaults.string(forKey: "lastSelectedCalendarView") ?? ""
+        ) ?? .list
     }
 
     func prominentAlertPreference(forCalendarID calendarID: String) -> ProminentAlertPreference {
