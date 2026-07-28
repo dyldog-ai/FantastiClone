@@ -98,6 +98,7 @@ struct AgendaListView: View {
                 AllDayEventStrip(items: allDayEvents) { item in
                     appModel.selectedItem = item
                 }
+                .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
                 .listRowSeparator(.hidden)
             }
             if agendaItems.isEmpty, allDayEvents.isEmpty {
@@ -144,7 +145,9 @@ struct AgendaListView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
+        .frame(maxWidth: .infinity)
         .background(.thinMaterial)
+        .listRowInsets(.init())
     }
 
     private func itemRow(_ item: CalendarItem) -> some View {
