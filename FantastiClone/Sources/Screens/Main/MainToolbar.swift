@@ -56,12 +56,10 @@ struct MainToolbar: ToolbarContent {
 
         #if os(iOS)
         if isCompact {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItemGroup(placement: .topBarLeading) {
                 Button("Today", systemImage: "calendar") {
                     appModel.goToToday()
                 }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
                 busyToggleButton
             }
 
