@@ -15,4 +15,12 @@ enum ProminentAlertPreference: String, Codable, CaseIterable, Identifiable {
         case .disabled: "Never Use"
         }
     }
+
+    var symbolName: String {
+        switch self {
+        case .inherit: "bell.badge"
+        case .enabled: "bell.badge.fill"
+        case .disabled: "bell.slash"
+        }
+    }
 }

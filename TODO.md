@@ -10,3 +10,4 @@
 - [X] All day events should be across the top of the day in the list view, like in Fantastical. Also in widget views.
 - [X] Long pressing on an event or a free space in the busy view should take me there in the list view
 - [X] Get rid of the list separators
+- [X] Need different symbols for button icon for each calendar prominent alarm setting

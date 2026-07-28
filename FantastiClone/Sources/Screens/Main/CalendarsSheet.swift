@@ -103,7 +103,8 @@ struct CalendarsSheet: View {
                     }
                 }
             } label: {
-                Image(systemName: "bell.badge")
+                let preference = appModel.settings.prominentAlertPreference(forCalendarID: calendar.id)
+                Image(systemName: preference.symbolName)
                     .foregroundStyle(.secondary)
             }
             .accessibilityLabel("Prominent alarms for \(calendar.title)")
