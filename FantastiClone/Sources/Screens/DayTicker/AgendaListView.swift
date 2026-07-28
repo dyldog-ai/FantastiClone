@@ -142,6 +142,9 @@ struct AgendaListView: View {
                 .foregroundStyle(.secondary)
             }
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
+        .background(.thinMaterial)
     }
 
     private func itemRow(_ item: CalendarItem) -> some View {
