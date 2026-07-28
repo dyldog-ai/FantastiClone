@@ -27,6 +27,7 @@ struct AgendaListView: View {
                 }
             }
             .listStyle(.plain)
+            .listSectionSpacing(0)
             .listSectionSeparator(.hidden)
             .coordinateSpace(name: Self.coordinateSpace)
             .onPreferenceChange(DayHeaderOffsetKey.self) { offsets in
