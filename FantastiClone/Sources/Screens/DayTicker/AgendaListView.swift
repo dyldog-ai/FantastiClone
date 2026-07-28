@@ -157,6 +157,7 @@ struct AgendaListView: View {
         .contextMenu {
             ItemContextMenu(item: item)
         }
+        .listRowInsets(.init(top: 3, leading: 16, bottom: 3, trailing: 16))
         .listRowSeparator(.hidden)
     }
 }

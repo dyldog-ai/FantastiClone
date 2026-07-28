@@ -13,4 +13,4 @@
 - [X] Need different symbols for button icon for each calendar prominent alarm setting
 - [X] When setting prominent alarm override where "Use Default" is an option, show the default value
 - [X] Add a background to each day's header in the list view
-- [ ] Remove some of the excessive spacing in between the list view rows
+- [X] Remove some of the excessive spacing in between the list view rows
