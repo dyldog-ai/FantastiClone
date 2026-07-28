@@ -8,6 +8,7 @@ enum CalendarViewKind: String, CaseIterable, Identifiable {
     case month
     case quarter
     case year
+    case busy
 
     var id: String { rawValue }
 
@@ -19,6 +20,7 @@ enum CalendarViewKind: String, CaseIterable, Identifiable {
         case .month: "Month"
         case .quarter: "Quarter"
         case .year: "Year"
+        case .busy: "Busy"
         }
     }
 
@@ -30,10 +32,11 @@ enum CalendarViewKind: String, CaseIterable, Identifiable {
         case .month: "calendar"
         case .quarter: "rectangle.split.3x3"
         case .year: "square.grid.4x3.fill"
+        case .busy: "rainbow"
         }
     }
 
-    /// Keyboard shortcut digit (⌘1…⌘6), as in Fantastical.
+    /// Keyboard shortcut digit (⌘1…⌘7), as in Fantastical.
     var shortcutDigit: Character {
         switch self {
         case .list: "1"
@@ -42,6 +45,7 @@ enum CalendarViewKind: String, CaseIterable, Identifiable {
         case .month: "4"
         case .quarter: "5"
         case .year: "6"
+        case .busy: "7"
         }
     }
 }

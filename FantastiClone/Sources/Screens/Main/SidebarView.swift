@@ -81,8 +81,10 @@ struct SidebarView: View {
                         editingSet = active
                     }
                     Spacer()
-                    Button("Delete", systemImage: "trash", role: .destructive) {
-                        appModel.calendarSets.remove(id: active.id)
+                    if active.id != CalendarSetsStore.busySetID {
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            appModel.calendarSets.remove(id: active.id)
+                        }
                     }
                 }
                 .buttonStyle(.borderless)

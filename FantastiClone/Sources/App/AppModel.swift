@@ -48,6 +48,17 @@ final class AppModel {
         calendarSets.visibleCalendarIDs()
     }
 
+    /// Calendars the loaded agenda should include. The Busy view uses its own
+    /// dedicated set; every other view uses the active calendar set.
+    var agendaFilterIDs: Set<String>? {
+        viewKind == .busy ? calendarSets.busySet.allIDs : visibleCalendarIDs
+    }
+
+    /// Seeds the Busy set with all event calendars the first time they're known.
+    func seedBusySetIfNeeded() {
+        calendarSets.seedBusySetIfNeeded(eventCalendarIDs: allEventCalendars.map(\.id))
+    }
+
     /// Whether a calendar is currently shown (all are shown when no set is active).
     func isVisible(_ calendar: CalendarInfo) -> Bool {
         visibleCalendarIDs?.contains(calendar.id) ?? true
@@ -85,6 +96,7 @@ final class AppModel {
         await events.requestAccess()
         await google.restore()
         await notifications.requestAuthorization()
+        seedBusySetIfNeeded()
         await reloadAgenda()
         await weather.refresh(city: settings.weatherCity)
     }
@@ -96,9 +108,13 @@ final class AppModel {
 
     /// Changes when anything affecting the agenda changes (observed by views via `.task(id:)`).
     var agendaReloadKey: String {
-        let setID = calendarSets.activeSetID?.uuidString ?? "all"
+        // The Busy view keys on its own set's contents; other views on the active
+        // set, so switching into/out of Busy or editing either set reloads.
+        let filterKey = viewKind == .busy
+            ? "busy-\(calendarSets.busySet.allIDs.sorted().joined(separator: ","))"
+            : "set-\(calendarSets.activeSetID?.uuidString ?? "all")"
         let outOfWindow = needsWiderWindow ? dayKey(selectedDate) : "in-window"
-        return "\(events.changeToken)-\(google.stateToken)-\(setID)-\(outOfWindow)-\(settings.showCompletedTasks)"
+        return "\(events.changeToken)-\(google.stateToken)-\(filterKey)-\(outOfWindow)-\(settings.showCompletedTasks)"
     }
 
     /// True when the selection has moved close to the edge of the loaded window.
@@ -125,14 +141,15 @@ final class AppModel {
         )
         loadedInterval = interval
 
-        let eventItems = events.events(in: interval, calendarIDs: visibleCalendarIDs)
+        let filterIDs = agendaFilterIDs
+        let eventItems = events.events(in: interval, calendarIDs: filterIDs)
         let taskItems = await events.reminders(
             in: interval,
-            calendarIDs: visibleCalendarIDs,
+            calendarIDs: filterIDs,
             includeCompleted: settings.showCompletedTasks
         )
-        overdueTasks = await events.overdueAndUndatedReminders(calendarIDs: visibleCalendarIDs)
-        let googleItems = await google.events(in: interval, calendarIDs: visibleCalendarIDs)
+        overdueTasks = await events.overdueAndUndatedReminders(calendarIDs: filterIDs)
+        let googleItems = await google.events(in: interval, calendarIDs: filterIDs)
         let allItems = eventItems + taskItems + googleItems
         itemsByDay = Self.group(items: allItems, calendar: calendar)
         lastLoadKey = agendaReloadKey
@@ -321,6 +338,19 @@ final class AppModel {
 
     func beginNewEvent() {
         var draft = EventDraft()
+        applyDefaults(to: &draft, calendarKeyword: nil)
+        editingItemID = nil
+        editorDraft = draft
+    }
+
+    /// Opens a new event on a specific day at a given hour (used by the Busy view
+    /// to book a day- or night-time block).
+    func beginNewEvent(on date: Date, startHour: Int) {
+        var draft = EventDraft()
+        let start = calendar.date(bySettingHour: startHour, minute: 0, second: 0, of: date)
+            ?? calendar.startOfDay(for: date)
+        draft.startDate = start
+        draft.endDate = start.addingTimeInterval(TimeInterval(settings.defaultEventDurationMinutes * 60))
         applyDefaults(to: &draft, calendarKeyword: nil)
         editingItemID = nil
         editorDraft = draft

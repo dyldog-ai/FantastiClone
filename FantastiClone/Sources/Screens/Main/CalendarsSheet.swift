@@ -28,8 +28,10 @@ struct CalendarsSheet: View {
                         Button("Edit Set…", systemImage: "pencil") {
                             editingSet = active
                         }
-                        Button("Delete Set", systemImage: "trash", role: .destructive) {
-                            appModel.calendarSets.remove(id: active.id)
+                        if active.id != CalendarSetsStore.busySetID {
+                            Button("Delete Set", systemImage: "trash", role: .destructive) {
+                                appModel.calendarSets.remove(id: active.id)
+                            }
                         }
                     }
                 }

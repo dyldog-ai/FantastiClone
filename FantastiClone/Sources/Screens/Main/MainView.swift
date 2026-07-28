@@ -89,6 +89,7 @@ struct MainView: View {
         case .month: MonthView()
         case .quarter: QuarterView()
         case .year: YearView()
+        case .busy: BusyView()
         }
     }
 
@@ -96,6 +97,8 @@ struct MainView: View {
         switch appModel.viewKind {
         case .year:
             String(appModel.calendar.component(.year, from: appModel.selectedDate))
+        case .busy:
+            "Busy"
         default:
             TimeFormatting.monthYear.string(from: appModel.selectedDate)
         }
