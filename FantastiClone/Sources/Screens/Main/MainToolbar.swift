@@ -61,16 +61,35 @@ struct MainToolbar: ToolbarContent {
                 }
             }
 
-            ToolbarItemGroup(placement: .bottomBar) {
-                Button(calendarSetName) {
-                    appModel.calendarsPresented = true
+            if #available(iOS 26.0, *) {
+                ToolbarItem(placement: .bottomBar) {
+                    viewMenu
                 }
-                viewMenu
-                Spacer()
-                Button("Search", systemImage: "magnifyingglass") {
-                    appModel.searchPresented = true
+                ToolbarSpacer(.fixed, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    Button(calendarSetName) {
+                        appModel.calendarsPresented = true
+                    }
                 }
-                newItemMenu
+                ToolbarSpacer(placement: .bottomBar)
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button("Search", systemImage: "magnifyingglass") {
+                        appModel.searchPresented = true
+                    }
+                    newItemMenu
+                }
+            } else {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    viewMenu
+                    Button(calendarSetName) {
+                        appModel.calendarsPresented = true
+                    }
+                    Spacer()
+                    Button("Search", systemImage: "magnifyingglass") {
+                        appModel.searchPresented = true
+                    }
+                    newItemMenu
+                }
             }
         }
         #endif
