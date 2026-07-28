@@ -4,6 +4,15 @@ import SwiftUI
 struct AgendaListView: View {
     @Environment(AppModel.self) private var appModel
 
+    /// Set true just before a programmatic scroll so the resulting selection
+    /// change doesn't bounce the list back while the user is scrolling.
+    @State private var suppressAutoScroll = false
+    /// Ignore scroll-tracking briefly after a programmatic scroll so mid-flight
+    /// animation frames don't hijack the selected day.
+    @State private var lastProgrammaticScroll = Date.distantPast
+
+    private static let coordinateSpace = "agenda"
+
     private var agendaDays: [DayAgenda] {
         guard let interval = appModel.loadedInterval else { return [] }
         return appModel.agendaDays(in: interval)
@@ -18,10 +27,18 @@ struct AgendaListView: View {
                 }
             }
             .listStyle(.plain)
+            .coordinateSpace(name: Self.coordinateSpace)
+            .onPreferenceChange(DayHeaderOffsetKey.self) { offsets in
+                syncSelectionToScroll(offsets)
+            }
             .onAppear {
                 scrollToSelection(proxy, animated: false)
             }
             .onChange(of: appModel.selectedDate) {
+                guard !suppressAutoScroll else {
+                    suppressAutoScroll = false
+                    return
+                }
                 scrollToSelection(proxy, animated: true)
             }
             .onChange(of: appModel.agendaVersion) {
@@ -35,6 +52,7 @@ struct AgendaListView: View {
         let selected = appModel.calendar.startOfDay(for: appModel.selectedDate)
         let target = agendaDays.first { $0.date >= selected }?.date ?? agendaDays.last?.date
         guard let target else { return }
+        lastProgrammaticScroll = .now
         if animated {
             withAnimation {
                 proxy.scrollTo(target, anchor: .top)
@@ -42,6 +60,19 @@ struct AgendaListView: View {
         } else {
             proxy.scrollTo(target, anchor: .top)
         }
+    }
+
+    /// Picks the day whose header sits at the top of the viewport and makes it
+    /// the selection, so the day ticker scrolls in step with the agenda.
+    private func syncSelectionToScroll(_ offsets: [Date: CGFloat]) {
+        guard Date.now.timeIntervalSince(lastProgrammaticScroll) > 0.4 else { return }
+        let threshold: CGFloat = 8
+        // The last header at or above the top edge, else the topmost visible one.
+        let topDay = offsets.filter { $0.value <= threshold }.max { $0.value < $1.value }?.key
+            ?? offsets.min { $0.value < $1.value }?.key
+        guard let topDay, topDay != appModel.calendar.startOfDay(for: appModel.selectedDate) else { return }
+        suppressAutoScroll = true
+        appModel.selectedDate = topDay
     }
 
     @ViewBuilder private var overdueSection: some View {
@@ -82,6 +113,14 @@ struct AgendaListView: View {
                 .foregroundStyle(
                     appModel.calendar.isDateInToday(day.date) ? Color.fantastical : .primary
                 )
+                .background {
+                    GeometryReader { geometry in
+                        Color.clear.preference(
+                            key: DayHeaderOffsetKey.self,
+                            value: [day.date: geometry.frame(in: .named(Self.coordinateSpace)).minY]
+                        )
+                    }
+                }
             Spacer()
             if appModel.settings.showWeather,
                let weather = appModel.weather.weather(on: day.date, calendar: appModel.calendar) {
@@ -105,5 +144,15 @@ struct AgendaListView: View {
         .contextMenu {
             ItemContextMenu(item: item)
         }
+    }
+}
+
+/// Reports each day header's vertical offset within the agenda list so the view
+/// can tell which day is currently scrolled to the top.
+private struct DayHeaderOffsetKey: PreferenceKey {
+    static let defaultValue: [Date: CGFloat] = [:]
+
+    static func reduce(value: inout [Date: CGFloat], nextValue: () -> [Date: CGFloat]) {
+        value.merge(nextValue()) { _, new in new }
     }
 }
