@@ -4,5 +4,5 @@
 - [X] App icon
 - [X] Alerts aren't working
 - [X] Day ticker should scroll as event list is scrolled
-- [ ] Should be able to change visible calendars from main screen
-- [ ] Should be able to create "Calendar Sets" like in Fantastical
+- [X] Should be able to change visible calendars from main screen
+- [X] Should be able to create "Calendar Sets" like in Fantastical

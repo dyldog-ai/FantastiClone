@@ -5,6 +5,7 @@ import SwiftUI
 struct CalendarsSheet: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
+    @State private var editingSet: CalendarSet?
 
     var body: some View {
         @Bindable var calendarSets = appModel.calendarSets
@@ -19,6 +20,18 @@ struct CalendarsSheet: View {
                     }
                     .pickerStyle(.menu)
                     .labelsHidden()
+
+                    Button("New Set…", systemImage: "plus") {
+                        editingSet = CalendarSet(name: "New Set")
+                    }
+                    if let active = appModel.calendarSets.activeSet {
+                        Button("Edit Set…", systemImage: "pencil") {
+                            editingSet = active
+                        }
+                        Button("Delete Set", systemImage: "trash", role: .destructive) {
+                            appModel.calendarSets.remove(id: active.id)
+                        }
+                    }
                 }
 
                 calendarSections
@@ -31,6 +44,9 @@ struct CalendarsSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                 }
+            }
+            .sheet(item: $editingSet) { set in
+                CalendarSetEditorView(set: set)
             }
         }
         #if os(macOS)
