@@ -38,14 +38,14 @@ struct MainToolbar: ToolbarContent {
 
         ToolbarItemGroup(placement: .primaryAction) {
             if !isCompact {
-                Button("Today", systemImage: "calendar.circle") {
+                toolbarIconButton("Today", systemImage: "calendar.circle") {
                     appModel.goToToday()
                 }
                 busyToggleButton
-                Button("Go to Date", systemImage: "arrow.turn.right.down") {
+                toolbarIconButton("Go to Date", systemImage: "arrow.turn.right.down") {
                     appModel.goToDatePresented = true
                 }
-                Button("Search", systemImage: "magnifyingglass") {
+                toolbarIconButton("Search", systemImage: "magnifyingglass") {
                     appModel.searchPresented = true
                 }
                 newItemMenu
@@ -55,6 +55,7 @@ struct MainToolbar: ToolbarContent {
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
+                .fontWeight(.bold)
                 #endif
             }
         }
@@ -62,7 +63,7 @@ struct MainToolbar: ToolbarContent {
         #if os(iOS)
         if isCompact {
             ToolbarItemGroup(placement: .topBarLeading) {
-                Button("Today", systemImage: "calendar") {
+                toolbarIconButton("Today", systemImage: "calendar") {
                     appModel.goToToday()
                 }
                 busyToggleButton
@@ -77,10 +78,11 @@ struct MainToolbar: ToolbarContent {
                     Button(calendarSetName) {
                         appModel.calendarsPresented = true
                     }
+                    .fontWeight(.bold)
                 }
                 ToolbarSpacer(placement: .bottomBar)
                 ToolbarItemGroup(placement: .bottomBar) {
-                    Button("Search", systemImage: "magnifyingglass") {
+                    toolbarIconButton("Search", systemImage: "magnifyingglass") {
                         appModel.searchPresented = true
                     }
                     newItemMenu
@@ -92,7 +94,7 @@ struct MainToolbar: ToolbarContent {
                         appModel.calendarsPresented = true
                     }
                     Spacer()
-                    Button("Search", systemImage: "magnifyingglass") {
+                    toolbarIconButton("Search", systemImage: "magnifyingglass") {
                         appModel.searchPresented = true
                     }
                     newItemMenu
@@ -100,6 +102,22 @@ struct MainToolbar: ToolbarContent {
             }
         }
         #endif
+    }
+
+    private var toolbarIconFont: Font {
+        .system(size: 18, weight: .bold)
+    }
+
+    private func toolbarIconButton(
+        _ title: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(toolbarIconFont)
+        }
+        .accessibilityLabel(title)
     }
 
     private var compactNavigationTitle: String {
@@ -114,7 +132,7 @@ struct MainToolbar: ToolbarContent {
     }
 
     private var busyToggleButton: some View {
-        Button(
+        toolbarIconButton(
             appModel.viewKind == .busy ? "Show List" : "Show Busy",
             systemImage: appModel.viewKind == .busy ? CalendarViewKind.list.symbolName : CalendarViewKind.busy.symbolName
         ) {
@@ -146,7 +164,8 @@ struct MainToolbar: ToolbarContent {
             }
             #endif
         } label: {
-            Label("View options", systemImage: "line.3.horizontal")
+            Image(systemName: "line.3.horizontal")
+                .font(toolbarIconFont)
         }
     }
 
@@ -169,7 +188,8 @@ struct MainToolbar: ToolbarContent {
                 }
             }
         } label: {
-            Label("New", systemImage: "plus")
+            Image(systemName: "plus")
+                .font(toolbarIconFont)
         }
     }
 }

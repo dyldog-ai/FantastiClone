@@ -71,6 +71,7 @@ struct ItemDetailView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
+            .fontWeight(.bold)
         }
         if let location = item.location {
             detailRow(icon: "mappin.and.ellipse", text: location)

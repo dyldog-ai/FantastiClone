@@ -25,6 +25,7 @@ struct ParseInputBar: View {
     private var field: some View {
         HStack(spacing: 8) {
             Image(systemName: "plus.circle.fill")
+                .font(.system(size: 20, weight: .bold))
                 .foregroundStyle(Color.fantastical)
             TextField("New Event or Task at 3pm...", text: $text)
                 .textFieldStyle(.plain)
