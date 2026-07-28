@@ -21,11 +21,13 @@ struct AgendaWidgetView: View {
     /// A flat row list so the view builder stays free of mutation.
     private enum AgendaRow: Identifiable {
         case header(Date)
+        case allDay(Date, [WidgetItem])
         case item(WidgetItem)
 
         var id: String {
             switch self {
             case .header(let date): "h-\(date.timeIntervalSince1970)"
+            case .allDay(let date, _): "a-\(date.timeIntervalSince1970)"
             case .item(let item): "i-\(item.id)"
             }
         }
@@ -39,10 +41,15 @@ struct AgendaWidgetView: View {
         var rows: [AgendaRow] = []
         var used = 0
         for group in entry.eventsByDay() where used < maxItems {
-            let slice = group.items.prefix(maxItems - used)
+            let slice = Array(group.items.prefix(maxItems - used))
             guard !slice.isEmpty else { continue }
+            let allDayEvents = slice.filter { $0.isAllDay && !$0.isTask }
+            let timedItems = slice.filter { !($0.isAllDay && !$0.isTask) }
             rows.append(.header(group.day))
-            rows.append(contentsOf: slice.map(AgendaRow.item))
+            if !allDayEvents.isEmpty {
+                rows.append(.allDay(group.day, allDayEvents))
+            }
+            rows.append(contentsOf: timedItems.map(AgendaRow.item))
             used += slice.count
         }
         return rows
@@ -74,6 +81,8 @@ struct AgendaWidgetView: View {
                         Text(WidgetFormatters.dayHeading(day))
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(.secondary)
+                    case .allDay(_, let items):
+                        WidgetAllDayEventStrip(items: items)
                     case .item(let item):
                         WidgetItemRow(item: item)
                     }

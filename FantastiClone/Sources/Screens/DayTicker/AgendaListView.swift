@@ -90,13 +90,20 @@ struct AgendaListView: View {
     }
 
     private func daySection(_ day: DayAgenda) -> some View {
-        Section {
-            if day.items.isEmpty {
+        let allDayEvents = day.items.filter { $0.kind == .event && $0.isAllDay }
+        let agendaItems = day.items.filter { !($0.kind == .event && $0.isAllDay) }
+        return Section {
+            if !allDayEvents.isEmpty {
+                AllDayEventStrip(items: allDayEvents) { item in
+                    appModel.selectedItem = item
+                }
+            }
+            if agendaItems.isEmpty, allDayEvents.isEmpty {
                 Text("No events")
                     .font(.callout)
                     .foregroundStyle(.tertiary)
             } else {
-                ForEach(day.items) { item in
+                ForEach(agendaItems) { item in
                     itemRow(item)
                 }
             }

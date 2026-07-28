@@ -23,6 +23,19 @@ struct UpNextWidgetView: View {
         entry.events
     }
 
+    private var allDayEvents: [WidgetItem] {
+        upcoming.filter { $0.isAllDay && !$0.isTask && Calendar.current.isDateInToday($0.displayDate ?? .distantPast) }
+    }
+
+    private var timedUpcoming: [WidgetItem] {
+        upcoming.filter { !allDayEvents.contains($0) }
+    }
+
+    private var maxTimedItems: Int {
+        let maximum = family == .systemSmall ? 2 : 4
+        return max(0, maximum - allDayEvents.count)
+    }
+
     var body: some View {
         if !entry.hasAccess {
             WidgetNoAccessView()
@@ -46,7 +59,10 @@ struct UpNextWidgetView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            ForEach(upcoming.prefix(family == .systemSmall ? 2 : 4)) { item in
+            if !allDayEvents.isEmpty {
+                WidgetAllDayEventStrip(items: allDayEvents)
+            }
+            ForEach(timedUpcoming.prefix(maxTimedItems)) { item in
                 WidgetItemRow(item: item, showsDay: true)
             }
             Spacer(minLength: 0)
