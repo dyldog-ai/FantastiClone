@@ -22,9 +22,9 @@ struct BusyView: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(Array(days.enumerated()), id: \.element) { index, date in
+                ForEach(days, id: \.self) { date in
                     dayRow(date)
-                        .background(Self.colors[index % Self.colors.count])
+                        .background(color(for: date))
                 }
             }
         }
@@ -32,6 +32,11 @@ struct BusyView: View {
         .task(id: appModel.google.stateToken) {
             appModel.seedBusySetIfNeeded()
         }
+    }
+
+    /// Each weekday has a fixed rainbow color: Monday red … Sunday purple.
+    private func color(for date: Date) -> Color {
+        Self.colors[(appModel.calendar.component(.weekday, from: date) + 5) % 7]
     }
 
     private func dayRow(_ date: Date) -> some View {
