@@ -27,6 +27,7 @@ struct AgendaListView: View {
                 }
             }
             .listStyle(.plain)
+            .listSectionSeparator(.hidden)
             .coordinateSpace(name: Self.coordinateSpace)
             .onPreferenceChange(DayHeaderOffsetKey.self) { offsets in
                 syncSelectionToScroll(offsets)
@@ -97,11 +98,13 @@ struct AgendaListView: View {
                 AllDayEventStrip(items: allDayEvents) { item in
                     appModel.selectedItem = item
                 }
+                .listRowSeparator(.hidden)
             }
             if agendaItems.isEmpty, allDayEvents.isEmpty {
                 Text("No events")
                     .font(.callout)
                     .foregroundStyle(.tertiary)
+                    .listRowSeparator(.hidden)
             } else {
                 ForEach(agendaItems) { item in
                     itemRow(item)
@@ -151,6 +154,7 @@ struct AgendaListView: View {
         .contextMenu {
             ItemContextMenu(item: item)
         }
+        .listRowSeparator(.hidden)
     }
 }
 
