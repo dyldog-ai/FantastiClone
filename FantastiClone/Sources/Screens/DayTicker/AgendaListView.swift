@@ -27,6 +27,7 @@ struct AgendaListView: View {
                 }
             }
             .listStyle(.plain)
+            .environment(\.defaultMinListRowHeight, 0)
             #if os(iOS)
             .listSectionSpacing(0)
             .listRowSpacing(0)
