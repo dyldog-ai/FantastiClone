@@ -143,17 +143,25 @@ final class SettingsStore {
         save(eventProminentAlertPreferences, forKey: "eventProminentAlertPreferences")
     }
 
+    func defaultProminentAlertPreference(forCalendarID calendarID: String?) -> ProminentAlertPreference {
+        guard let calendarID else { return appWideProminentAlertPreference }
+        switch prominentAlertPreference(forCalendarID: calendarID) {
+        case .inherit: return appWideProminentAlertPreference
+        case let preference: return preference
+        }
+    }
+
     func usesProminentAlerts(for event: CalendarItem) -> Bool {
         switch prominentAlertPreference(forEventID: eventPreferenceKey(for: event)) {
         case .enabled: return true
         case .disabled: return false
         case .inherit:
-            switch prominentAlertPreference(forCalendarID: event.calendarID) {
-            case .enabled: return true
-            case .disabled: return false
-            case .inherit: return usesProminentAlerts
-            }
+            return defaultProminentAlertPreference(forCalendarID: event.calendarID) == .enabled
         }
+    }
+
+    private var appWideProminentAlertPreference: ProminentAlertPreference {
+        usesProminentAlerts ? .enabled : .disabled
     }
 
     private func eventPreferenceKey(for event: CalendarItem) -> String {

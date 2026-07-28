@@ -11,3 +11,5 @@
 - [X] Long pressing on an event or a free space in the busy view should take me there in the list view
 - [X] Get rid of the list separators
 - [X] Need different symbols for button icon for each calendar prominent alarm setting
+- [X] When setting prominent alarm override where "Use Default" is an option, show the default value
+- [ ] Add a background to each day's header in the list view

@@ -150,7 +150,9 @@ struct EventEditorView: View {
 
             Picker("Prominent Alarms", selection: $draft.prominentAlertPreference) {
                 ForEach(ProminentAlertPreference.allCases) { preference in
-                    Text(preference.displayName).tag(preference)
+                    Text(preference.displayName(inheriting: appModel.settings
+                        .defaultProminentAlertPreference(forCalendarID: draft.calendarID)))
+                        .tag(preference)
                 }
             }
         }

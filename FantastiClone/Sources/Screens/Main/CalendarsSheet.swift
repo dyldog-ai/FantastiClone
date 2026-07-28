@@ -99,7 +99,9 @@ struct CalendarsSheet: View {
                     selection: calendarProminenceBinding(for: calendar)
                 ) {
                     ForEach(ProminentAlertPreference.allCases) { preference in
-                        Text(preference.displayName).tag(preference)
+                        Text(preference.displayName(inheriting: appModel.settings
+                            .defaultProminentAlertPreference(forCalendarID: nil)))
+                            .tag(preference)
                     }
                 }
             } label: {

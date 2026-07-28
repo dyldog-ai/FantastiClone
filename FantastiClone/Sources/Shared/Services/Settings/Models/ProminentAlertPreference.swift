@@ -16,6 +16,11 @@ enum ProminentAlertPreference: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    func displayName(inheriting defaultValue: ProminentAlertPreference?) -> String {
+        guard self == .inherit, let defaultValue else { return displayName }
+        return "Use Default (\(defaultValue.displayName))"
+    }
+
     var symbolName: String {
         switch self {
         case .inherit: "bell.badge"
