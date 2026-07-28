@@ -22,6 +22,9 @@ struct MainView: View {
             .sheet(isPresented: $appModel.goToDatePresented) {
                 GoToDateView()
             }
+            .sheet(isPresented: $appModel.calendarsPresented) {
+                CalendarsSheet()
+            }
             .sheet(item: $appModel.editorDraft) { draft in
                 EventEditorView(draft: draft)
             }

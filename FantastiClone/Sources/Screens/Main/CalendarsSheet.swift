@@ -1,0 +1,77 @@
+import SwiftUI
+
+/// Calendar visibility and set switching, reachable from the main screen so the
+/// sidebar isn't the only place to change what's shown (it's absent on iPhone).
+struct CalendarsSheet: View {
+    @Environment(AppModel.self) private var appModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        @Bindable var calendarSets = appModel.calendarSets
+        NavigationStack {
+            List {
+                Section("Calendar Set") {
+                    Picker("Calendar Set", selection: $calendarSets.activeSetID) {
+                        Text("All Calendars").tag(UUID?.none)
+                        ForEach(appModel.calendarSets.sets) { set in
+                            Text(set.name).tag(UUID?.some(set.id))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                }
+
+                calendarSections
+            }
+            .navigationTitle("Calendars")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 360, minHeight: 460)
+        #endif
+    }
+
+    @ViewBuilder private var calendarSections: some View {
+        Section("Calendars") {
+            ForEach(appModel.events.eventCalendars) { calendarRow($0) }
+        }
+        ForEach(appModel.google.accounts) { account in
+            Section(account.email ?? "Google") {
+                ForEach(appModel.google.calendars(for: account.id)) { calendarRow($0) }
+            }
+        }
+        Section("Task Lists") {
+            ForEach(appModel.events.reminderLists) { calendarRow($0) }
+        }
+    }
+
+    private func calendarRow(_ calendar: CalendarInfo) -> some View {
+        Button {
+            appModel.toggleVisibility(of: calendar)
+        } label: {
+            HStack {
+                Circle()
+                    .fill(calendar.color)
+                    .frame(width: 10, height: 10)
+                Text(calendar.title)
+                    .lineLimit(1)
+                    .foregroundStyle(.primary)
+                Spacer()
+                if appModel.isVisible(calendar) {
+                    Image(systemName: "checkmark")
+                        .imageScale(.small)
+                        .foregroundStyle(Color.fantastical)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

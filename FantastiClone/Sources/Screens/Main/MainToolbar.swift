@@ -64,6 +64,11 @@ struct MainToolbar: ToolbarContent {
                     appModel.goToToday()
                 }
             }
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Calendars", systemImage: "calendar") {
+                    appModel.calendarsPresented = true
+                }
+            }
         }
         #endif
     }

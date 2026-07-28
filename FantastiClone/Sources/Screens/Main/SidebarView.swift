@@ -134,31 +134,8 @@ struct SidebarView: View {
         }
     }
 
-    /// Toggling a calendar edits the active set; with "All Calendars" active it
-    /// creates an ad-hoc set minus the toggled calendar, like Fantastical's checkboxes.
     private func toggle(_ calendar: CalendarInfo) {
-        let sets = appModel.calendarSets
-        if var active = sets.activeSet {
-            if calendar.kind == .events {
-                active.eventCalendarIDs.toggleMembership(of: calendar.id)
-            } else {
-                active.reminderListIDs.toggleMembership(of: calendar.id)
-            }
-            sets.update(active)
-        } else {
-            var set = CalendarSet(
-                name: "Custom",
-                eventCalendarIDs: Set(appModel.allEventCalendars.map(\.id)),
-                reminderListIDs: Set(appModel.events.reminderLists.map(\.id))
-            )
-            if calendar.kind == .events {
-                set.eventCalendarIDs.remove(calendar.id)
-            } else {
-                set.reminderListIDs.remove(calendar.id)
-            }
-            sets.add(set)
-            sets.activeSetID = set.id
-        }
+        appModel.toggleVisibility(of: calendar)
     }
 }
 

@@ -18,6 +18,7 @@ final class AppModel {
     var viewKind: CalendarViewKind = .list
     var searchPresented = false
     var goToDatePresented = false
+    var calendarsPresented = false
 
     /// Draft being edited in a sheet; `editingItemID` is set when editing an existing item.
     var editorDraft: EventDraft?
@@ -45,6 +46,37 @@ final class AppModel {
 
     var visibleCalendarIDs: Set<String>? {
         calendarSets.visibleCalendarIDs()
+    }
+
+    /// Whether a calendar is currently shown (all are shown when no set is active).
+    func isVisible(_ calendar: CalendarInfo) -> Bool {
+        visibleCalendarIDs?.contains(calendar.id) ?? true
+    }
+
+    /// Toggles one calendar's visibility, editing the active set — or creating an
+    /// ad-hoc set when "All Calendars" is active — like Fantastical's checkboxes.
+    func toggleVisibility(of calendar: CalendarInfo) {
+        if var active = calendarSets.activeSet {
+            if calendar.kind == .events {
+                active.eventCalendarIDs.toggleMembership(of: calendar.id)
+            } else {
+                active.reminderListIDs.toggleMembership(of: calendar.id)
+            }
+            calendarSets.update(active)
+        } else {
+            var set = CalendarSet(
+                name: "Custom",
+                eventCalendarIDs: Set(allEventCalendars.map(\.id)),
+                reminderListIDs: Set(events.reminderLists.map(\.id))
+            )
+            if calendar.kind == .events {
+                set.eventCalendarIDs.remove(calendar.id)
+            } else {
+                set.reminderListIDs.remove(calendar.id)
+            }
+            calendarSets.add(set)
+            calendarSets.activeSetID = set.id
+        }
     }
 
     // MARK: - Lifecycle
