@@ -71,25 +71,49 @@ struct CalendarsSheet: View {
     }
 
     private func calendarRow(_ calendar: CalendarInfo) -> some View {
-        Button {
-            appModel.toggleVisibility(of: calendar)
-        } label: {
-            HStack {
-                Circle()
-                    .fill(calendar.color)
-                    .frame(width: 10, height: 10)
-                Text(calendar.title)
-                    .lineLimit(1)
-                    .foregroundStyle(.primary)
-                Spacer()
-                if appModel.isVisible(calendar) {
-                    Image(systemName: "checkmark")
-                        .imageScale(.small)
-                        .foregroundStyle(Color.fantastical)
+        HStack {
+            Button {
+                appModel.toggleVisibility(of: calendar)
+            } label: {
+                HStack {
+                    Circle()
+                        .fill(calendar.color)
+                        .frame(width: 10, height: 10)
+                    Text(calendar.title)
+                        .lineLimit(1)
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    if appModel.isVisible(calendar) {
+                        Image(systemName: "checkmark")
+                            .imageScale(.small)
+                            .foregroundStyle(Color.fantastical)
+                    }
                 }
+                .contentShape(Rectangle())
             }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+
+            Menu {
+                Picker(
+                    "Prominent Alarms",
+                    selection: calendarProminenceBinding(for: calendar)
+                ) {
+                    ForEach(ProminentAlertPreference.allCases) { preference in
+                        Text(preference.displayName).tag(preference)
+                    }
+                }
+            } label: {
+                Image(systemName: "bell.badge")
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityLabel("Prominent alarms for \(calendar.title)")
         }
-        .buttonStyle(.plain)
+    }
+
+    private func calendarProminenceBinding(for calendar: CalendarInfo) -> Binding<ProminentAlertPreference> {
+        Binding(
+            get: { appModel.settings.prominentAlertPreference(forCalendarID: calendar.id) },
+            set: { appModel.setProminentAlertPreference($0, for: calendar) }
+        )
     }
 }

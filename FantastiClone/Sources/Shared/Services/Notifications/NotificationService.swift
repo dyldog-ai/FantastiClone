@@ -33,16 +33,23 @@ final class NotificationService {
 
     /// Replaces all previously scheduled alerts with ones derived from `items`.
     /// Only future fire times are scheduled, soonest first, up to the cap.
-    func reschedule(with items: [CalendarItem], calendar: Calendar) async {
-        let upcoming = upcomingAlerts(from: items)
-        let alarmKitAlertIDs = await rescheduleAlarmKitAlerts(upcoming)
+    func reschedule(
+        with items: [CalendarItem],
+        calendar: Calendar,
+        usesProminentAlarm: (CalendarItem) -> Bool
+    ) async {
+        let upcoming = upcomingAlerts(from: items, usesProminentAlarm: usesProminentAlarm)
+        let alarmKitAlertIDs = await rescheduleAlarmKitAlerts(upcoming.filter(\.usesProminentAlarm))
         await rescheduleLocalNotifications(
             upcoming.filter { !alarmKitAlertIDs.contains($0.identifier) },
             calendar: calendar
         )
     }
 
-    private func upcomingAlerts(from items: [CalendarItem]) -> [ScheduledAlert] {
+    private func upcomingAlerts(
+        from items: [CalendarItem],
+        usesProminentAlarm: (CalendarItem) -> Bool
+    ) -> [ScheduledAlert] {
         let now = Date.now
         return Array(
             items
@@ -52,7 +59,12 @@ final class NotificationService {
                         guard let start = item.startDate else { return nil }
                         let fireDate = start.addingTimeInterval(TimeInterval(-offset * 60))
                         guard fireDate > now else { return nil }
-                        return ScheduledAlert(item: item, offset: offset, fireDate: fireDate)
+                        return ScheduledAlert(
+                            item: item,
+                            offset: offset,
+                            fireDate: fireDate,
+                            usesProminentAlarm: usesProminentAlarm(item)
+                        )
                     }
                 }
                 .sorted { $0.fireDate < $1.fireDate }
@@ -164,6 +176,7 @@ final class NotificationService {
         let item: CalendarItem
         let offset: Int
         let fireDate: Date
+        let usesProminentAlarm: Bool
 
         var identifier: String {
             "\(item.id).\(offset).\(Int(fireDate.timeIntervalSince1970))"

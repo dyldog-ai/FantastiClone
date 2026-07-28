@@ -154,7 +154,9 @@ final class AppModel {
         itemsByDay = Self.group(items: allItems, calendar: calendar)
         lastLoadKey = agendaReloadKey
         agendaVersion += 1
-        await notifications.reschedule(with: allItems, calendar: calendar)
+        await notifications.reschedule(with: allItems, calendar: calendar) { [settings] item in
+            settings.usesProminentAlerts(for: item)
+        }
         // Refresh the widgets whenever the agenda changes (new events, edits,
         // calendar-set switches, EventKit changes from other apps).
         WidgetCenter.shared.reloadAllTimelines()
@@ -266,11 +268,17 @@ final class AppModel {
             editingItemID = nil
             Task {
                 do {
+                    let itemID: String
                     if let editingID {
                         try await google.update(eventID: editingID, draft: draft)
+                        itemID = editingID
                     } else {
-                        try await google.create(draft: draft)
+                        itemID = try await google.create(draft: draft)
                     }
+                    settings.setProminentAlertPreference(
+                        draft.prominentAlertPreference,
+                        forEventID: eventPreferenceKey(itemID: itemID, calendarID: draft.calendarID)
+                    )
                     await reloadAgenda()
                 } catch {
                     lastErrorMessage = error.localizedDescription
@@ -279,11 +287,17 @@ final class AppModel {
             return
         }
         do {
+            let itemID: String
             if let editingItemID {
                 try events.update(itemID: editingItemID, with: draft)
+                itemID = editingItemID
             } else {
-                try events.save(draft: draft)
+                itemID = try events.save(draft: draft)
             }
+            settings.setProminentAlertPreference(
+                draft.prominentAlertPreference,
+                forEventID: eventPreferenceKey(itemID: itemID, calendarID: draft.calendarID)
+            )
             editorDraft = nil
             editingItemID = nil
         } catch {
@@ -297,6 +311,7 @@ final class AppModel {
             Task {
                 do {
                     try await google.delete(calendarID: item.calendarID, eventID: item.id)
+                    settings.removeProminentAlertPreference(forEventID: eventPreferenceKey(for: item))
                     await reloadAgenda()
                 } catch {
                     lastErrorMessage = error.localizedDescription
@@ -306,6 +321,7 @@ final class AppModel {
         }
         do {
             try events.delete(item: item)
+            settings.removeProminentAlertPreference(forEventID: eventPreferenceKey(for: item))
             if selectedItem?.id == item.id {
                 selectedItem = nil
             }
@@ -330,7 +346,10 @@ final class AppModel {
         } else {
             draft = events.draft(for: item)
         }
-        guard let draft else { return }
+        guard var draft else { return }
+        draft.prominentAlertPreference = settings.prominentAlertPreference(
+            forEventID: eventPreferenceKey(for: item)
+        )
         selectedItem = nil
         editingItemID = item.id
         editorDraft = draft
@@ -371,6 +390,23 @@ final class AppModel {
 
     func goToToday() {
         selectedDate = calendar.startOfDay(for: .now)
+    }
+
+    func rescheduleAlerts() async {
+        await reloadAgenda()
+    }
+
+    func setProminentAlertPreference(_ preference: ProminentAlertPreference, for calendar: CalendarInfo) {
+        settings.setProminentAlertPreference(preference, forCalendarID: calendar.id)
+        Task { await rescheduleAlerts() }
+    }
+
+    private func eventPreferenceKey(for item: CalendarItem) -> String {
+        eventPreferenceKey(itemID: item.id, calendarID: item.calendarID)
+    }
+
+    private func eventPreferenceKey(itemID: String, calendarID: String?) -> String {
+        "\(calendarID ?? "")|\(itemID)"
     }
 
     private func dayKey(_ date: Date) -> String {

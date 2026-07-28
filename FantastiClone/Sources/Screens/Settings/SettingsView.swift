@@ -53,6 +53,13 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Alerts") {
+                Toggle("Use Prominent Alarms", isOn: $settings.usesProminentAlerts)
+                Text("Calendar and event settings can override this default.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Tasks") {
                 Toggle("Show Completed Tasks", isOn: $settings.showCompletedTasks)
             }
@@ -87,6 +94,9 @@ struct SettingsView: View {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
             await appModel.weather.refresh(city: settings.weatherCity, force: true)
+        }
+        .onChange(of: settings.usesProminentAlerts) {
+            Task { await appModel.rescheduleAlerts() }
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 480)

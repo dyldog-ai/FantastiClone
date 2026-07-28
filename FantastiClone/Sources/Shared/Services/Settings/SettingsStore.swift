@@ -63,6 +63,11 @@ final class SettingsStore {
         didSet { defaults.set(defaultAlertMinutesTimed, forKey: "defaultAlertMinutesTimed") }
     }
 
+    /// The app-wide default. Calendar and event preferences can override this.
+    var usesProminentAlerts: Bool {
+        didSet { defaults.set(usesProminentAlerts, forKey: "usesProminentAlerts") }
+    }
+
     var showWeather: Bool {
         didSet { defaults.set(showWeather, forKey: "showWeather") }
     }
@@ -79,6 +84,9 @@ final class SettingsStore {
         didSet { defaults.set(showCompletedTasks, forKey: "showCompletedTasks") }
     }
 
+    private var calendarProminentAlertPreferences: [String: ProminentAlertPreference]
+    private var eventProminentAlertPreferences: [String: ProminentAlertPreference]
+
     init(defaults: UserDefaults = .shared) {
         self.defaults = defaults
         appearance = Appearance(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .system
@@ -88,10 +96,70 @@ final class SettingsStore {
         defaultCalendarID = defaults.string(forKey: "defaultCalendarID")
         defaultReminderListID = defaults.string(forKey: "defaultReminderListID")
         defaultAlertMinutesTimed = defaults.object(forKey: "defaultAlertMinutesTimed") as? Int ?? 10
+        usesProminentAlerts = defaults.object(forKey: "usesProminentAlerts") as? Bool ?? true
+        calendarProminentAlertPreferences = Self.preferences(
+            forKey: "calendarProminentAlertPreferences", defaults: defaults
+        )
+        eventProminentAlertPreferences = Self.preferences(
+            forKey: "eventProminentAlertPreferences", defaults: defaults
+        )
         showWeather = defaults.object(forKey: "showWeather") as? Bool ?? true
         weatherCity = defaults.string(forKey: "weatherCity") ?? ""
         showWeekNumbers = defaults.bool(forKey: "showWeekNumbers")
         showCompletedTasks = defaults.object(forKey: "showCompletedTasks") as? Bool ?? true
+    }
+
+    func prominentAlertPreference(forCalendarID calendarID: String) -> ProminentAlertPreference {
+        calendarProminentAlertPreferences[calendarID] ?? .inherit
+    }
+
+    func setProminentAlertPreference(_ preference: ProminentAlertPreference, forCalendarID calendarID: String) {
+        calendarProminentAlertPreferences[calendarID] = preference
+        save(calendarProminentAlertPreferences, forKey: "calendarProminentAlertPreferences")
+    }
+
+    func prominentAlertPreference(forEventID eventID: String) -> ProminentAlertPreference {
+        eventProminentAlertPreferences[eventID] ?? .inherit
+    }
+
+    func setProminentAlertPreference(_ preference: ProminentAlertPreference, forEventID eventID: String) {
+        if preference == .inherit {
+            eventProminentAlertPreferences.removeValue(forKey: eventID)
+        } else {
+            eventProminentAlertPreferences[eventID] = preference
+        }
+        save(eventProminentAlertPreferences, forKey: "eventProminentAlertPreferences")
+    }
+
+    func removeProminentAlertPreference(forEventID eventID: String) {
+        eventProminentAlertPreferences.removeValue(forKey: eventID)
+        save(eventProminentAlertPreferences, forKey: "eventProminentAlertPreferences")
+    }
+
+    func usesProminentAlerts(for event: CalendarItem) -> Bool {
+        switch prominentAlertPreference(forEventID: eventPreferenceKey(for: event)) {
+        case .enabled: return true
+        case .disabled: return false
+        case .inherit:
+            switch prominentAlertPreference(forCalendarID: event.calendarID) {
+            case .enabled: return true
+            case .disabled: return false
+            case .inherit: return usesProminentAlerts
+            }
+        }
+    }
+
+    private func eventPreferenceKey(for event: CalendarItem) -> String {
+        "\(event.calendarID)|\(event.id)"
+    }
+
+    private static func preferences(forKey key: String, defaults: UserDefaults) -> [String: ProminentAlertPreference] {
+        guard let data = defaults.data(forKey: key) else { return [:] }
+        return (try? JSONDecoder().decode([String: ProminentAlertPreference].self, from: data)) ?? [:]
+    }
+
+    private func save(_ preferences: [String: ProminentAlertPreference], forKey key: String) {
+        defaults.set(try? JSONEncoder().encode(preferences), forKey: key)
     }
 
     /// A calendar configured with the user's chosen first weekday.

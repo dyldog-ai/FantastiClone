@@ -147,6 +147,12 @@ struct EventEditorView: View {
                     .disabled(draft.alarmOffsetsMinutes.contains(offset))
                 }
             }
+
+            Picker("Prominent Alarms", selection: $draft.prominentAlertPreference) {
+                ForEach(ProminentAlertPreference.allCases) { preference in
+                    Text(preference.displayName).tag(preference)
+                }
+            }
         }
     }
 

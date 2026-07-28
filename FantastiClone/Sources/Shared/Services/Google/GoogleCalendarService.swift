@@ -232,19 +232,23 @@ final class GoogleCalendarService {
 
     // MARK: - Mutations
 
-    func create(draft: EventDraft) async throws {
+    func create(draft: EventDraft) async throws -> String {
         let (accountID, calendarID) = try resolve(draft.calendarID)
         let token = try await authenticator(for: accountID).validAccessToken()
         let url = GoogleConfig.apiBase.appending(path: "calendars/\(calendarID)/events")
-        try await send(method: "POST", url: url, token: token, body: GoogleEventBody.json(from: draft))
+        let data = try await send(method: "POST", url: url, token: token, body: GoogleEventBody.json(from: draft))
+        guard let eventID = try JSONDecoder().decode(GoogleAPI.Event.self, from: data).id else {
+            throw GoogleError.api("Google did not return an event ID")
+        }
         stateToken += 1
+        return eventID
     }
 
     func update(eventID: String, draft: EventDraft) async throws {
         let (accountID, calendarID) = try resolve(draft.calendarID)
         let token = try await authenticator(for: accountID).validAccessToken()
         let url = GoogleConfig.apiBase.appending(path: "calendars/\(calendarID)/events/\(eventID)")
-        try await send(method: "PATCH", url: url, token: token, body: GoogleEventBody.json(from: draft))
+        _ = try await send(method: "PATCH", url: url, token: token, body: GoogleEventBody.json(from: draft))
         stateToken += 1
     }
 
@@ -252,7 +256,7 @@ final class GoogleCalendarService {
         let (accountID, calendarID) = try resolve(compositeID)
         let token = try await authenticator(for: accountID).validAccessToken()
         let url = GoogleConfig.apiBase.appending(path: "calendars/\(calendarID)/events/\(eventID)")
-        try await send(method: "DELETE", url: url, token: token, body: nil)
+        _ = try await send(method: "DELETE", url: url, token: token, body: nil)
         stateToken += 1
     }
 
@@ -316,7 +320,7 @@ final class GoogleCalendarService {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
-    private func send(method: String, url: URL, token: String, body: Data?) async throws {
+    private func send(method: String, url: URL, token: String, body: Data?) async throws -> Data {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -326,6 +330,7 @@ final class GoogleCalendarService {
         }
         let (data, response) = try await URLSession.shared.data(for: request)
         try Self.validate(response, data: data)
+        return data
     }
 
     private static func validate(_ response: URLResponse, data: Data) throws {
