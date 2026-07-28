@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Shared toolbar: view switcher, today, search, and the new-item button.
-/// Regular widths get a segmented switcher; compact iPhone gets a menu.
+/// Navigation controls for the main calendar. On compact iPhone layouts, the
+/// frequent actions live in the bottom bar so the calendar stays unobstructed.
 struct MainToolbar: ToolbarContent {
     @Environment(AppModel.self) private var appModel
     #if os(iOS)
@@ -19,11 +19,7 @@ struct MainToolbar: ToolbarContent {
     var body: some ToolbarContent {
         @Bindable var appModel = appModel
 
-        if isCompact {
-            ToolbarItem(placement: .principal) {
-                viewMenu
-            }
-        } else {
+        if !isCompact {
             ToolbarItem(placement: .principal) {
                 Picker("View", selection: $appModel.viewKind) {
                     ForEach(CalendarViewKind.allCases) { kind in
@@ -43,34 +39,45 @@ struct MainToolbar: ToolbarContent {
                 Button("Go to Date", systemImage: "arrow.turn.right.down") {
                     appModel.goToDatePresented = true
                 }
+                Button("Search", systemImage: "magnifyingglass") {
+                    appModel.searchPresented = true
+                }
+                newItemMenu
+                #if os(iOS)
+                NavigationLink {
+                    SettingsView()
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
+                #endif
             }
-            Button("Search", systemImage: "magnifyingglass") {
-                appModel.searchPresented = true
-            }
-            newItemMenu
-            #if os(iOS)
-            NavigationLink {
-                SettingsView()
-            } label: {
-                Label("Settings", systemImage: "gearshape")
-            }
-            #endif
         }
 
         #if os(iOS)
         if isCompact {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Today", systemImage: "calendar.circle") {
+                Button("Today", systemImage: "calendar") {
                     appModel.goToToday()
                 }
             }
-            ToolbarItem(placement: .topBarLeading) {
-                Button("Calendars", systemImage: "calendar") {
+
+            ToolbarItemGroup(placement: .bottomBar) {
+                Button(calendarSetName) {
                     appModel.calendarsPresented = true
                 }
+                viewMenu
+                Spacer()
+                Button("Search", systemImage: "magnifyingglass") {
+                    appModel.searchPresented = true
+                }
+                newItemMenu
             }
         }
         #endif
+    }
+
+    private var calendarSetName: String {
+        appModel.calendarSets.activeSet?.name ?? "All Calendars"
     }
 
     private var viewMenu: some View {
@@ -85,14 +92,15 @@ struct MainToolbar: ToolbarContent {
             Button("Go to Date…", systemImage: "arrow.turn.right.down") {
                 appModel.goToDatePresented = true
             }
-        } label: {
-            HStack(spacing: 4) {
-                Text(appModel.viewKind.displayName)
-                    .font(.headline)
-                Image(systemName: "chevron.down")
-                    .imageScale(.small)
+            #if os(iOS)
+            NavigationLink {
+                SettingsView()
+            } label: {
+                Label("Settings", systemImage: "gearshape")
             }
-            .foregroundStyle(Color.fantastical)
+            #endif
+        } label: {
+            Label("View options", systemImage: "line.3.horizontal")
         }
     }
 
