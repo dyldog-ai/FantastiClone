@@ -29,6 +29,7 @@ struct AgendaListView: View {
             .listStyle(.plain)
             #if os(iOS)
             .listSectionSpacing(0)
+            .listRowSpacing(0)
             #endif
             .listSectionSeparator(.hidden)
             .coordinateSpace(name: Self.coordinateSpace)
