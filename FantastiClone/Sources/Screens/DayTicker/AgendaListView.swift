@@ -147,7 +147,7 @@ struct AgendaListView: View {
         .padding(.vertical, 7)
         .frame(maxWidth: .infinity)
         .background(.thinMaterial)
-        .padding(.top, 8)
+        .padding(.bottom, 8)
         .listRowInsets(.init())
     }
 
