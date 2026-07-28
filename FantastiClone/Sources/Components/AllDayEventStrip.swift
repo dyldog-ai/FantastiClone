@@ -13,7 +13,7 @@ struct AllDayEventStrip: View {
                         onSelect(item)
                     } label: {
                         Text(item.title)
-                            .font(.caption.weight(.medium))
+                            .font(.akira(.caption))
                             .lineLimit(1)
                             .foregroundStyle(item.calendarColor)
                             .padding(.horizontal, 8)

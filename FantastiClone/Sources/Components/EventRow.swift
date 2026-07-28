@@ -36,7 +36,7 @@ struct EventRow: View {
     private var textStack: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(item.title)
-                .font(.body.weight(.medium))
+                .font(.akira(.body))
                 .strikethrough(item.isCompleted)
                 .lineLimit(1)
             subtitle
@@ -48,7 +48,7 @@ struct EventRow: View {
         let location = item.location ?? ""
         if !time.isEmpty || !location.isEmpty {
             Text([time, location].filter { !$0.isEmpty }.joined(separator: "  ·  "))
-                .font(.caption)
+                .font(.akira(.caption))
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }

@@ -35,7 +35,7 @@ struct MiniMonthView: View {
         VStack(spacing: 4) {
             if showsHeader {
                 Text(TimeFormatting.monthYear.string(from: month))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.akira(.subheadline))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, 4)
             }
@@ -50,7 +50,7 @@ struct MiniMonthView: View {
         HStack(spacing: 0) {
             ForEach(weekdaySymbols.indices, id: \.self) { index in
                 Text(weekdaySymbols[index])
-                    .font(.caption2)
+                    .font(.akira(.caption2))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
@@ -79,7 +79,7 @@ struct MiniMonthView: View {
         } label: {
             VStack(spacing: 1) {
                 Text(TimeFormatting.dayNumber.string(from: day))
-                    .font(.caption)
+                    .font(.akira(.caption))
                     .fontWeight(isToday ? .bold : .regular)
                     .foregroundStyle(dayForeground(isSelected: isSelected, isToday: isToday))
                     .frame(width: 22, height: 20)

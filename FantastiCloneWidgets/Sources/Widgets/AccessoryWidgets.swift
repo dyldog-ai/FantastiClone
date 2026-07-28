@@ -46,9 +46,9 @@ struct AccessoryUpNextView: View {
     private var circular: some View {
         VStack(spacing: -2) {
             Text(WidgetFormatters.weekdayNarrow.string(from: entry.date).uppercased())
-                .font(.system(size: 10, weight: .bold))
+                .font(.akira(size: 10))
             Text(WidgetFormatters.dayNumber.string(from: entry.date))
-                .font(.system(size: 20, weight: .heavy))
+                .font(.akira(size: 20))
         }
     }
 
@@ -56,18 +56,18 @@ struct AccessoryUpNextView: View {
         if let next {
             VStack(alignment: .leading, spacing: 1) {
                 Text("UP NEXT")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.akira(size: 9))
                     .foregroundStyle(.secondary)
                 Text(next.title)
-                    .font(.headline)
+                    .font(.akira(.headline))
                     .lineLimit(1)
                 Text(next.timeText)
-                    .font(.caption2)
+                    .font(.akira(.caption2))
                     .foregroundStyle(.secondary)
             }
         } else {
             Text("Nothing scheduled")
-                .font(.caption)
+                .font(.akira(.caption))
         }
     }
 }

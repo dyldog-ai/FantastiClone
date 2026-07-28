@@ -75,7 +75,7 @@ struct CalendarSetEditorView: View {
                 Text(calendar.title)
                 Spacer()
                 Text(calendar.sourceName)
-                    .font(.caption)
+                    .font(.akira(.caption))
                     .foregroundStyle(.tertiary)
             }
         }

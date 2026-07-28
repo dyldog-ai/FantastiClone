@@ -71,7 +71,7 @@ struct AgendaWidgetView: View {
     @ViewBuilder private var agenda: some View {
         if rows.isEmpty {
             Text("No upcoming events")
-                .font(.caption)
+                .font(.akira(.caption))
                 .foregroundStyle(.secondary)
         } else {
             VStack(alignment: .leading, spacing: 5) {
@@ -79,7 +79,7 @@ struct AgendaWidgetView: View {
                     switch row {
                     case .header(let day):
                         Text(WidgetFormatters.dayHeading(day))
-                            .font(.caption2.weight(.semibold))
+                            .font(.akira(.caption2))
                             .foregroundStyle(.secondary)
                     case .allDay(_, let items):
                         WidgetAllDayEventStrip(items: items)

@@ -34,7 +34,7 @@ struct SidebarView: View {
         return VStack(spacing: 4) {
             HStack {
                 Text(TimeFormatting.monthYear.string(from: displayedMonth))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.akira(.subheadline))
                 Spacer()
                 Button("Previous month", systemImage: "chevron.left") {
                     displayedMonth = displayedMonth.adding(months: -1, appModel.calendar)
@@ -73,7 +73,7 @@ struct SidebarView: View {
                 editingSet = CalendarSet(name: "New Set")
             }
             .buttonStyle(.borderless)
-            .font(.caption)
+            .font(.akira(.caption))
 
             if let active = appModel.calendarSets.activeSet {
                 HStack {
@@ -88,7 +88,7 @@ struct SidebarView: View {
                     }
                 }
                 .buttonStyle(.borderless)
-                .font(.caption)
+                .font(.akira(.caption))
             }
         }
     }

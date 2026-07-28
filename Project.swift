@@ -12,6 +12,7 @@ let infoPlist: [String: Plist.Value] = [
         "FantastiClone uses alarms for prominent event alerts.",
     "NSLocationWhenInUseUsageDescription":
         "FantastiClone uses your location to show local weather in your calendar.",
+    "UIAppFonts": ["Akira Expanded Demo.otf"],
     "UILaunchScreen": [:],
     "UIApplicationSceneManifest": [
         "UIApplicationSupportsMultipleScenes": true
@@ -31,6 +32,7 @@ let widgetInfoPlist: [String: Plist.Value] = [
     "NSCalendarsFullAccessUsageDescription": "FantastiClone widgets show your calendar events.",
     "NSRemindersFullAccessUsageDescription": "FantastiClone widgets show your tasks.",
     "NSLocationWhenInUseUsageDescription": "FantastiClone widgets show local weather.",
+    "UIAppFonts": ["Akira Expanded Demo.otf"],
     "NSExtension": [
         "NSExtensionPointIdentifier": "com.apple.widgetkit-extension"
     ],
@@ -79,7 +81,8 @@ let project = Project(
             deploymentTargets: .multiplatform(iOS: "18.0", macOS: "15.0"),
             infoPlist: .extendingDefault(with: widgetInfoPlist),
             buildableFolders: [
-                "FantastiCloneWidgets/Sources"
+                "FantastiCloneWidgets/Sources",
+                "FantastiCloneWidgets/Resources",
             ],
             entitlements: .dictionary([
                 "com.apple.security.app-sandbox": true,

@@ -56,7 +56,7 @@ struct SettingsView: View {
             Section("Alerts") {
                 Toggle("Use Prominent Alarms", isOn: $settings.usesProminentAlerts)
                 Text("Calendar and event settings can override this default.")
-                    .font(.caption)
+                    .font(.akira(.caption))
                     .foregroundStyle(.secondary)
             }
 
@@ -70,7 +70,7 @@ struct SettingsView: View {
                     TextField("City", text: $settings.weatherCity, prompt: Text("Cupertino"))
                     if let resolved = appModel.weather.resolvedCityName {
                         Text("Showing weather for \(resolved)")
-                            .font(.caption)
+                            .font(.akira(.caption))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -108,9 +108,9 @@ struct SettingsView: View {
             if !appModel.google.isConfigured {
                 VStack(alignment: .leading, spacing: 4) {
                     Label("Google Calendar", systemImage: "calendar")
-                        .font(.body.weight(.medium))
+                        .font(.akira(.body))
                     Text("To connect a Google account, add your OAuth client ID as \"GIDClientID\" in the app's Info.plist.")
-                        .font(.caption)
+                        .font(.akira(.caption))
                         .foregroundStyle(.secondary)
                 }
             } else {
@@ -136,7 +136,7 @@ struct SettingsView: View {
                 Label(account.email ?? "Google", systemImage: "checkmark.seal.fill")
                     .foregroundStyle(Color.fantastical)
                 Text("\(calendarCount) calendar\(calendarCount == 1 ? "" : "s")")
-                    .font(.caption)
+                    .font(.akira(.caption))
                     .foregroundStyle(.secondary)
             }
             Spacer()

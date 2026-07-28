@@ -42,14 +42,14 @@ struct MiniWindowView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if upcomingDays.isEmpty {
                     Text("No upcoming events")
-                        .font(.callout)
+                        .font(.akira(.callout))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.vertical, 12)
                 }
                 ForEach(upcomingDays) { day in
                     Text(TimeFormatting.dayHeading(day.date, calendar: appModel.calendar))
-                        .font(.caption.weight(.semibold))
+                        .font(.akira(.caption))
                         .foregroundStyle(
                             appModel.calendar.isDateInToday(day.date) ? Color.fantastical : .secondary
                         )
@@ -77,13 +77,13 @@ struct MiniWindowView: View {
                 }
             }
             .buttonStyle(.borderless)
-            .font(.caption)
+            .font(.akira(.caption))
             Spacer()
             Button("Quit") {
                 NSApp.terminate(nil)
             }
             .buttonStyle(.borderless)
-            .font(.caption)
+            .font(.akira(.caption))
         }
     }
 }

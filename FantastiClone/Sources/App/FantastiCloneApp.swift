@@ -19,12 +19,14 @@ struct FantastiCloneApp: App {
             SettingsView()
                 .environment(appModel)
                 .tint(.fantastical)
+                .font(.akira(.body))
         }
 
         MenuBarExtra {
             MiniWindowView()
                 .environment(appModel)
                 .tint(.fantastical)
+                .font(.akira(.body))
         } label: {
             MenuBarLabel()
         }

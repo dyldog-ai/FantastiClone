@@ -9,7 +9,7 @@ struct GoToDateView: View {
     var body: some View {
         VStack(spacing: 12) {
             Text("Go to Date")
-                .font(.headline)
+                .font(.akira(.headline))
             DatePicker("Date", selection: $date, displayedComponents: [.date])
                 .datePickerStyle(.graphical)
                 .labelsHidden()

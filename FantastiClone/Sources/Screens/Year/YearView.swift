@@ -44,7 +44,7 @@ struct YearView: View {
             }
             Spacer()
             Text(String(appModel.calendar.component(.year, from: appModel.selectedDate)))
-                .font(.headline)
+                .font(.akira(.headline))
             Spacer()
             Button("Next year", systemImage: "chevron.right") {
                 appModel.selectedDate = appModel.calendar.date(

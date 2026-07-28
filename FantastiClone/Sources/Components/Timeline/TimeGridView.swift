@@ -44,10 +44,10 @@ struct TimeGridView: View {
         let isToday = appModel.calendar.isDateInToday(date)
         return VStack(spacing: 0) {
             Text(TimeFormatting.weekdayShort.string(from: date))
-                .font(.caption2)
+                .font(.akira(.caption2))
                 .foregroundStyle(isToday ? Color.fantastical : .secondary)
             Text(TimeFormatting.dayNumber.string(from: date))
-                .font(.headline)
+                .font(.akira(.headline))
                 .foregroundStyle(isToday ? Color.fantastical : .primary)
         }
         .frame(maxWidth: .infinity)
@@ -61,7 +61,7 @@ struct TimeGridView: View {
     private var allDayRow: some View {
         HStack(alignment: .top, spacing: 0) {
             Text("all-day")
-                .font(.caption2)
+                .font(.akira(.caption2))
                 .foregroundStyle(.secondary)
                 .frame(width: gutterWidth, alignment: .trailing)
                 .padding(.trailing, 4)
@@ -80,7 +80,7 @@ struct TimeGridView: View {
             }
             if allDayItems.count > 3 {
                 Text("+\(allDayItems.count - 3) more")
-                    .font(.caption2)
+                    .font(.akira(.caption2))
                     .foregroundStyle(.secondary)
             }
         }
@@ -98,7 +98,7 @@ struct TimeGridView: View {
                         .imageScale(.small)
                 }
                 Text(item.title)
-                    .font(.caption)
+                    .font(.akira(.caption))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,7 +125,7 @@ struct TimeGridView: View {
         VStack(spacing: 0) {
             ForEach(0..<24, id: \.self) { hour in
                 Text(hourLabel(hour))
-                    .font(.caption2)
+                    .font(.akira(.caption2))
                     .foregroundStyle(.secondary)
                     .frame(width: gutterWidth, height: hourHeight, alignment: .topTrailing)
                     .padding(.trailing, 4)

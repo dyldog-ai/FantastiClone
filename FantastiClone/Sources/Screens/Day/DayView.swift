@@ -20,13 +20,13 @@ struct DayView: View {
             Spacer()
             VStack(spacing: 0) {
                 Text(TimeFormatting.weekdayFull.string(from: appModel.selectedDate))
-                    .font(.headline)
+                    .font(.akira(.headline))
                     .foregroundStyle(
                         appModel.calendar.isDateInToday(appModel.selectedDate)
                             ? Color.fantastical : .primary
                     )
                 Text(appModel.selectedDate.formatted(date: .long, time: .omitted))
-                    .font(.caption)
+                    .font(.akira(.caption))
                     .foregroundStyle(.secondary)
             }
             Spacer()

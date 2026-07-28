@@ -24,7 +24,7 @@ struct WeekView: View {
             }
             Spacer()
             Text(weekTitle)
-                .font(.headline)
+                .font(.akira(.headline))
             Spacer()
             Button("Next week", systemImage: "chevron.right") {
                 appModel.selectedDate = appModel.selectedDate.adding(days: 7, appModel.calendar)

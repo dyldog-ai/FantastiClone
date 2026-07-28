@@ -33,12 +33,12 @@ struct TasksWidgetView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text("TASKS")
-                        .font(.caption2.weight(.bold))
+                        .font(.akira(.caption2))
                         .foregroundStyle(Color.fantastical)
                     Spacer()
                     if !entry.incompleteTasks.isEmpty {
                         Text("\(entry.incompleteTasks.count)")
-                            .font(.caption2.weight(.bold))
+                            .font(.akira(.caption2))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -51,7 +51,7 @@ struct TasksWidgetView: View {
     @ViewBuilder private var list: some View {
         if entry.incompleteTasks.isEmpty {
             Text("All caught up 🎉")
-                .font(.caption)
+                .font(.akira(.caption))
                 .foregroundStyle(.secondary)
         } else {
             VStack(alignment: .leading, spacing: 5) {

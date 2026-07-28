@@ -19,7 +19,12 @@ struct MainToolbar: ToolbarContent {
     var body: some ToolbarContent {
         @Bindable var appModel = appModel
 
-        if !isCompact {
+        if isCompact {
+            ToolbarItem(placement: .principal) {
+                Text(compactNavigationTitle)
+                    .font(.akira(.title2))
+            }
+        } else {
             ToolbarItem(placement: .principal) {
                 Picker("View", selection: $appModel.viewKind) {
                     ForEach(CalendarViewKind.allCases) { kind in
@@ -95,6 +100,17 @@ struct MainToolbar: ToolbarContent {
             }
         }
         #endif
+    }
+
+    private var compactNavigationTitle: String {
+        switch appModel.viewKind {
+        case .year:
+            String(appModel.calendar.component(.year, from: appModel.selectedDate))
+        case .busy:
+            "Busy"
+        default:
+            TimeFormatting.monthYear.string(from: appModel.selectedDate)
+        }
     }
 
     private var busyToggleButton: some View {

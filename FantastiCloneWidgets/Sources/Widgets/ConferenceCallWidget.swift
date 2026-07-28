@@ -30,21 +30,21 @@ struct ConferenceCallWidgetView: View {
     private func callContent(_ call: WidgetItem, url: URL) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("NEXT CALL", systemImage: "video.fill")
-                .font(.caption2.weight(.bold))
+                .font(.akira(.caption2))
                 .foregroundStyle(Color.fantastical)
             Spacer(minLength: 0)
             Text(call.title)
-                .font(.headline)
+                .font(.akira(.headline))
                 .lineLimit(2)
             if let start = call.start {
                 Text(WidgetFormatters.timeString(start))
-                    .font(.caption)
+                    .font(.akira(.caption))
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
             Link(destination: url) {
                 Text("Join")
-                    .font(.caption.weight(.semibold))
+                    .font(.akira(.caption))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 5)
                     .background(Color.fantastical, in: Capsule())
@@ -56,10 +56,10 @@ struct ConferenceCallWidgetView: View {
     private var emptyState: some View {
         VStack(spacing: 4) {
             Image(systemName: "video.slash")
-                .font(.title3)
+                .font(.akira(.title3))
                 .foregroundStyle(.secondary)
             Text("No upcoming calls")
-                .font(.caption)
+                .font(.akira(.caption))
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

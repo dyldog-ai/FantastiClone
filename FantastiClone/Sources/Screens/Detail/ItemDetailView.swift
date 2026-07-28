@@ -37,7 +37,7 @@ struct ItemDetailView: View {
                     dismiss()
                 } label: {
                     Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
-                        .font(.title2)
+                        .font(.akira(.title2))
                         .foregroundStyle(item.calendarColor)
                 }
                 .buttonStyle(.plain)
@@ -48,9 +48,9 @@ struct ItemDetailView: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)
-                    .font(.title3.weight(.semibold))
+                    .font(.akira(.title3))
                 Text(scheduleText)
-                    .font(.subheadline)
+                    .font(.akira(.subheadline))
                     .foregroundStyle(.secondary)
             }
         }
@@ -103,7 +103,7 @@ struct ItemDetailView: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 18)
             Text(text)
-                .font(.callout)
+                .font(.akira(.callout))
                 .textSelection(.enabled)
         }
     }

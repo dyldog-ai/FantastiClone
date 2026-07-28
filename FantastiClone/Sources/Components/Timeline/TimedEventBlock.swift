@@ -9,11 +9,11 @@ struct TimedEventBlock: View {
         Button(action: onTap) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.title)
-                    .font(.caption.weight(.semibold))
+                    .font(.akira(.caption))
                     .lineLimit(2)
                 if let start = item.startDate {
                     Text(TimeFormatting.timeString(start))
-                        .font(.caption2)
+                        .font(.akira(.caption2))
                         .opacity(0.85)
                 }
             }

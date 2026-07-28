@@ -16,7 +16,7 @@ struct SearchView: View {
                     }
                     if let date = item.displayDate {
                         Text(TimeFormatting.dayHeading(date, calendar: appModel.calendar))
-                            .font(.caption2)
+                            .font(.akira(.caption2))
                             .foregroundStyle(.tertiary)
                             .padding(.leading, 14)
                     }

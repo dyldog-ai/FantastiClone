@@ -32,7 +32,7 @@ struct MonthView: View {
             }
             Spacer()
             Text(TimeFormatting.monthYear.string(from: appModel.selectedDate))
-                .font(.headline)
+                .font(.akira(.headline))
             Spacer()
             Button("Next month", systemImage: "chevron.right") {
                 appModel.selectedDate = appModel.selectedDate.adding(months: 1, appModel.calendar)
@@ -51,7 +51,7 @@ struct MonthView: View {
         return HStack(spacing: 0) {
             ForEach(ordered, id: \.self) { symbol in
                 Text(symbol)
-                    .font(.caption.weight(.medium))
+                    .font(.akira(.caption))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
@@ -107,7 +107,7 @@ struct MonthDayCell: View {
             }
             if items.count > 3 {
                 Text("+\(items.count - 3) more")
-                    .font(.system(size: 9))
+                    .font(.akira(size: 9))
                     .foregroundStyle(.secondary)
                     .padding(.leading, 3)
             }
@@ -137,7 +137,7 @@ struct MonthDayCell: View {
 
     private var dayNumber: some View {
         Text(TimeFormatting.dayNumber.string(from: date))
-            .font(.caption.weight(isToday ? .bold : .regular))
+            .font(.akira(.caption))
             .foregroundStyle(isToday ? .white : .primary)
             .frame(width: 20, height: 20)
             .background {
@@ -154,14 +154,14 @@ struct MonthDayCell: View {
             HStack(spacing: 3) {
                 if item.isTask {
                     Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 8))
+                        .font(.akira(size: 8))
                 } else if !item.isAllDay, let start = item.startDate {
                     Text(TimeFormatting.timeString(start))
-                        .font(.system(size: 9))
+                        .font(.akira(size: 9))
                         .opacity(0.8)
                 }
                 Text(item.title)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.akira(size: 10))
                     .lineLimit(1)
             }
             .padding(.horizontal, 4)

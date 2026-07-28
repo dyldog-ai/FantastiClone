@@ -50,12 +50,12 @@ struct UpNextWidgetView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("UP NEXT")
-                    .font(.caption2.weight(.bold))
+                    .font(.akira(.caption2))
                     .foregroundStyle(Color.fantastical)
                 Spacer()
                 if let weather = entry.weather {
                     Label(weather.high, systemImage: weather.symbolName)
-                        .font(.caption2)
+                        .font(.akira(.caption2))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -72,11 +72,11 @@ struct UpNextWidgetView: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("UP NEXT")
-                .font(.caption2.weight(.bold))
+                .font(.akira(.caption2))
                 .foregroundStyle(Color.fantastical)
             Spacer()
             Text("Nothing scheduled")
-                .font(.caption)
+                .font(.akira(.caption))
                 .foregroundStyle(.secondary)
             Spacer()
         }

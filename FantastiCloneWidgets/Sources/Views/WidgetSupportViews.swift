@@ -16,7 +16,7 @@ struct WidgetItemRow: View {
         HStack(spacing: 6) {
             if item.isTask {
                 Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .font(.caption2)
+                    .font(.akira(.caption2))
                     .foregroundStyle(item.color.color)
             } else {
                 RoundedRectangle(cornerRadius: 1.5)
@@ -25,11 +25,11 @@ struct WidgetItemRow: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 Text(item.title)
-                    .font(.caption.weight(.medium))
+                    .font(.akira(.caption))
                     .lineLimit(1)
                 if showsTime, !detailText.isEmpty {
                     Text(detailText)
-                        .font(.caption2)
+                        .font(.akira(.caption2))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -37,7 +37,7 @@ struct WidgetItemRow: View {
             Spacer(minLength: 0)
             if item.conferenceURL != nil {
                 Image(systemName: "video.fill")
-                    .font(.caption2)
+                    .font(.akira(.caption2))
                     .foregroundStyle(.secondary)
             }
         }
@@ -53,10 +53,10 @@ struct WidgetHeader: View {
         HStack {
             VStack(alignment: .leading, spacing: -2) {
                 Text(WidgetFormatters.weekdayShort.string(from: date).uppercased())
-                    .font(.caption2.weight(.bold))
+                    .font(.akira(.caption2))
                     .foregroundStyle(Color.fantastical)
                 Text(WidgetFormatters.dayNumber.string(from: date))
-                    .font(.title2.weight(.bold))
+                    .font(.akira(.title2))
             }
             Spacer()
             if let weather {
@@ -64,7 +64,7 @@ struct WidgetHeader: View {
                     Image(systemName: weather.symbolName)
                     Text("\(weather.high) / \(weather.low)")
                 }
-                .font(.caption2)
+                .font(.akira(.caption2))
                 .foregroundStyle(.secondary)
             }
         }
@@ -76,10 +76,10 @@ struct WidgetNoAccessView: View {
     var body: some View {
         VStack(spacing: 4) {
             Image(systemName: "calendar.badge.exclamationmark")
-                .font(.title3)
+                .font(.akira(.title3))
                 .foregroundStyle(Color.fantastical)
             Text("Open FantastiClone to grant calendar access")
-                .font(.caption2)
+                .font(.akira(.caption2))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
         }
@@ -90,6 +90,7 @@ struct WidgetNoAccessView: View {
 extension View {
     /// The system-required widget container background.
     func widgetBackground() -> some View {
-        containerBackground(.background, for: .widget)
+        font(.akira(.body))
+            .containerBackground(.background, for: .widget)
     }
 }

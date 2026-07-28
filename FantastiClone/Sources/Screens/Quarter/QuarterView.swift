@@ -45,7 +45,7 @@ struct QuarterView: View {
             }
             Spacer()
             Text("Q\(quarter) \(String(year))")
-                .font(.headline)
+                .font(.akira(.headline))
             Spacer()
             Button("Next quarter", systemImage: "chevron.right") {
                 appModel.selectedDate = appModel.selectedDate.adding(months: 3, appModel.calendar)

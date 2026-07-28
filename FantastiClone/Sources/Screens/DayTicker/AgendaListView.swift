@@ -27,7 +27,9 @@ struct AgendaListView: View {
                 }
             }
             .listStyle(.plain)
+            #if os(iOS)
             .listSectionSpacing(0)
+            #endif
             .listSectionSeparator(.hidden)
             .coordinateSpace(name: Self.coordinateSpace)
             .onPreferenceChange(DayHeaderOffsetKey.self) { offsets in
@@ -85,7 +87,7 @@ struct AgendaListView: View {
                 }
             } header: {
                 Text("Overdue")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.akira(.subheadline))
                     .foregroundStyle(Color.fantastical)
             }
         }
@@ -104,7 +106,7 @@ struct AgendaListView: View {
             }
             if agendaItems.isEmpty, allDayEvents.isEmpty {
                 Text("No events")
-                    .font(.callout)
+                    .font(.akira(.callout))
                     .foregroundStyle(.tertiary)
                     .listRowSeparator(.hidden)
             } else {
@@ -121,7 +123,7 @@ struct AgendaListView: View {
     private func dayHeader(_ day: DayAgenda) -> some View {
         HStack {
             Text(TimeFormatting.dayHeading(day.date, calendar: appModel.calendar))
-                .font(.subheadline.weight(.semibold))
+                .font(.akira(.subheadline))
                 .foregroundStyle(
                     appModel.calendar.isDateInToday(day.date) ? Color.fantastical : .primary
                 )
@@ -140,7 +142,7 @@ struct AgendaListView: View {
                     Image(systemName: weather.symbolName)
                     Text("\(weather.highText) / \(weather.lowText)")
                 }
-                .font(.caption)
+                .font(.akira(.caption))
                 .foregroundStyle(.secondary)
             }
         }

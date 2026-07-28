@@ -129,7 +129,7 @@ private struct EventCluster: View {
                 ForEach(events) { event in
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(timeText(event))
-                            .font(.footnote)
+                            .font(.akira(.footnote))
                             .fontWeight(.semibold)
                         Text(event.title)
                             .fontWeight(.bold)

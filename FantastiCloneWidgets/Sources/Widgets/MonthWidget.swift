@@ -41,7 +41,7 @@ struct MonthWidgetView: View {
     private var small: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(WidgetFormatters.monthYear.string(from: entry.date))
-                .font(.caption2.weight(.bold))
+                .font(.akira(.caption2))
                 .foregroundStyle(Color.fantastical)
             monthGrid
         }
@@ -53,7 +53,7 @@ struct MonthWidgetView: View {
             HStack(spacing: 0) {
                 ForEach(weekdaySymbols, id: \.self) { symbol in
                     Text(symbol)
-                        .font(.system(size: 8))
+                        .font(.akira(size: 8))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                 }
@@ -74,7 +74,7 @@ struct MonthWidgetView: View {
             let isBusy = busyDays.contains(calendar.startOfDay(for: day))
             VStack(spacing: 1) {
                 Text(WidgetFormatters.dayNumber.string(from: day))
-                    .font(.system(size: 10, weight: isToday ? .bold : .regular))
+                    .font(.akira(size: 10))
                     .foregroundStyle(isToday ? .white : .primary)
                     .frame(width: 16, height: 16)
                     .background { if isToday { Circle().fill(Color.fantastical) } }
@@ -91,11 +91,11 @@ struct MonthWidgetView: View {
     private var sideList: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("UP NEXT")
-                .font(.caption2.weight(.bold))
+                .font(.akira(.caption2))
                 .foregroundStyle(Color.fantastical)
             if entry.events.isEmpty {
                 Text("Nothing scheduled")
-                    .font(.caption2)
+                    .font(.akira(.caption2))
                     .foregroundStyle(.secondary)
             }
             ForEach(entry.events.prefix(family == .systemLarge ? 6 : 3)) { item in

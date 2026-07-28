@@ -41,6 +41,7 @@ struct MainView: View {
                 Text(appModel.lastErrorMessage ?? "")
             }
             .preferredColorScheme(appModel.settings.appearance.colorScheme)
+            .font(.akira(.body))
     }
 
     @ViewBuilder private var content: some View {

@@ -53,10 +53,10 @@ struct DayTickerCell: View {
         } label: {
             VStack(spacing: 3) {
                 Text(TimeFormatting.weekdayShort.string(from: date).uppercased())
-                    .font(.caption2)
+                    .font(.akira(.caption2))
                     .foregroundStyle(isSelected ? .white : (isToday ? Color.fantastical : .secondary))
                 Text(TimeFormatting.dayNumber.string(from: date))
-                    .font(.title3.weight(isToday || isSelected ? .bold : .regular))
+                    .font(.akira(.title3))
                     .foregroundStyle(isSelected ? .white : (isToday ? Color.fantastical : .primary))
                 eventDots
                 weatherBadge
@@ -94,9 +94,9 @@ struct DayTickerCell: View {
            let weather = appModel.weather.weather(on: date, calendar: appModel.calendar) {
             HStack(spacing: 2) {
                 Image(systemName: weather.symbolName)
-                    .font(.system(size: 8))
+                    .font(.akira(size: 8))
                 Text(weather.highText)
-                    .font(.system(size: 8))
+                    .font(.akira(size: 8))
             }
             .foregroundStyle(isSelected ? .white.opacity(0.9) : .secondary)
         } else {

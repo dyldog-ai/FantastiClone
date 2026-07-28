@@ -57,13 +57,13 @@ struct ParsePreviewCard: View {
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 2) {
                 Text(draft.title.nilIfEmpty ?? (draft.isTask ? "New Task" : "New Event"))
-                    .font(.callout.weight(.semibold))
+                    .font(.akira(.callout))
                 Text(scheduleDescription)
-                    .font(.caption)
+                    .font(.akira(.caption))
                     .foregroundStyle(.secondary)
                 if !details.isEmpty {
                     Text(details)
-                        .font(.caption)
+                        .font(.akira(.caption))
                         .foregroundStyle(.secondary)
                 }
             }

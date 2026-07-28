@@ -8,7 +8,7 @@ struct WidgetAllDayEventStrip: View {
         HStack(spacing: 4) {
             ForEach(items.prefix(3)) { item in
                 Text(item.title)
-                    .font(.caption2.weight(.medium))
+                    .font(.akira(.caption2))
                     .lineLimit(1)
                     .foregroundStyle(item.color.color)
                     .padding(.horizontal, 5)
