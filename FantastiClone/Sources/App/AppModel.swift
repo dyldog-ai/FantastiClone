@@ -12,6 +12,7 @@ final class AppModel {
     let templates = TemplatesStore()
     let weather = WeatherService()
     let google = GoogleCalendarService()
+    let notifications = NotificationService()
 
     var selectedDate: Date = Calendar.current.startOfDay(for: .now)
     var viewKind: CalendarViewKind = .list
@@ -51,6 +52,7 @@ final class AppModel {
     func start() async {
         await events.requestAccess()
         await google.restore()
+        await notifications.requestAuthorization()
         await reloadAgenda()
         await weather.refresh(city: settings.weatherCity)
     }
@@ -99,9 +101,11 @@ final class AppModel {
         )
         overdueTasks = await events.overdueAndUndatedReminders(calendarIDs: visibleCalendarIDs)
         let googleItems = await google.events(in: interval, calendarIDs: visibleCalendarIDs)
-        itemsByDay = Self.group(items: eventItems + taskItems + googleItems, calendar: calendar)
+        let allItems = eventItems + taskItems + googleItems
+        itemsByDay = Self.group(items: allItems, calendar: calendar)
         lastLoadKey = agendaReloadKey
         agendaVersion += 1
+        await notifications.reschedule(with: allItems, calendar: calendar)
         // Refresh the widgets whenever the agenda changes (new events, edits,
         // calendar-set switches, EventKit changes from other apps).
         WidgetCenter.shared.reloadAllTimelines()

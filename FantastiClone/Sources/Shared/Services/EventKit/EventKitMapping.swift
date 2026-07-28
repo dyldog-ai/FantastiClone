@@ -36,6 +36,7 @@ extension CalendarItem {
             notes: ekEvent.notes?.nilIfEmpty,
             url: ekEvent.url,
             hasAlarms: ekEvent.hasAlarms,
+            alarmOffsetsMinutes: Self.alarmOffsets(from: ekEvent.alarms),
             hasRecurrence: ekEvent.hasRecurrenceRules,
             isCompleted: false,
             priority: 0,
@@ -63,6 +64,7 @@ extension CalendarItem {
             notes: ekReminder.notes?.nilIfEmpty,
             url: ekReminder.url,
             hasAlarms: ekReminder.hasAlarms,
+            alarmOffsetsMinutes: Self.alarmOffsets(from: ekReminder.alarms),
             hasRecurrence: ekReminder.hasRecurrenceRules,
             isCompleted: ekReminder.isCompleted,
             priority: ekReminder.priority,
@@ -76,6 +78,13 @@ extension CalendarItem {
         [title, location, notes]
             .compactMap { $0 }
             .contains { $0.localizedCaseInsensitiveContains(query) }
+    }
+
+    /// Minutes-before offsets for the given alarms (relative alarms only).
+    static func alarmOffsets(from alarms: [EKAlarm]?) -> [Int] {
+        (alarms ?? [])
+            .filter { $0.absoluteDate == nil }
+            .map { Int((-$0.relativeOffset / 60).rounded()) }
     }
 }
 

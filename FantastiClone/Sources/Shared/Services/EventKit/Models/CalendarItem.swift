@@ -26,6 +26,8 @@ struct CalendarItem: Identifiable, Hashable {
     let notes: String?
     let url: URL?
     let hasAlarms: Bool
+    /// Minutes before `startDate` at which alerts should fire (empty = none).
+    let alarmOffsetsMinutes: [Int]
     let hasRecurrence: Bool
     let isCompleted: Bool
     let priority: Int

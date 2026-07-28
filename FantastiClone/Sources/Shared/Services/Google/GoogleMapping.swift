@@ -62,6 +62,7 @@ extension CalendarItem {
             notes: event.description?.nilIfEmpty,
             url: event.htmlLink.flatMap(URL.init(string:)),
             hasAlarms: !(event.reminders?.overrides?.isEmpty ?? true),
+            alarmOffsetsMinutes: (event.reminders?.overrides ?? []).compactMap(\.minutes),
             hasRecurrence: event.recurringEventId != nil || !(event.recurrence?.isEmpty ?? true),
             isCompleted: false,
             priority: 0,
