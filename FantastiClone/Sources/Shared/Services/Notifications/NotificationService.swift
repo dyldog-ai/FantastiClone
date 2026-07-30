@@ -51,25 +51,28 @@ final class NotificationService {
         usesProminentAlarm: (CalendarItem) -> Bool
     ) -> [ScheduledAlert] {
         let now = Date.now
-        return Array(
-            items
-                .filter { !$0.isCompleted }
-                .flatMap { item in
-                    item.alarmOffsetsMinutes.compactMap { offset -> ScheduledAlert? in
-                        guard let start = item.startDate else { return nil }
-                        let fireDate = start.addingTimeInterval(TimeInterval(-offset * 60))
-                        guard fireDate > now else { return nil }
-                        return ScheduledAlert(
-                            item: item,
-                            offset: offset,
-                            fireDate: fireDate,
-                            usesProminentAlarm: usesProminentAlarm(item)
-                        )
-                    }
+        let alerts = items
+            .filter { !$0.isCompleted }
+            .flatMap { item in
+                item.alarmOffsetsMinutes.compactMap { offset -> ScheduledAlert? in
+                    guard let start = item.startDate else { return nil }
+                    let fireDate = start.addingTimeInterval(TimeInterval(-offset * 60))
+                    guard fireDate > now else { return nil }
+                    return ScheduledAlert(
+                        item: item,
+                        offset: offset,
+                        fireDate: fireDate,
+                        usesProminentAlarm: usesProminentAlarm(item)
+                    )
                 }
-                .sorted { $0.fireDate < $1.fireDate }
-                .prefix(Self.maxScheduled)
-        )
+            }
+            .sorted { $0.fireDate < $1.fireDate }
+
+        // An imported event can contain the same relative alarm more than once.
+        // AlarmKit assigns each schedule a new UUID, so scheduling duplicates
+        // leaves earlier alarms orphaned and able to fire repeatedly.
+        var identifiers = Set<String>()
+        return Array(alerts.filter { identifiers.insert($0.identifier).inserted }.prefix(Self.maxScheduled))
     }
 
     private func rescheduleLocalNotifications(_ alerts: [ScheduledAlert], calendar: Calendar) async {
@@ -112,8 +115,14 @@ final class NotificationService {
     private func scheduleAlarmKitAlerts(_ alerts: [ScheduledAlert]) async -> Set<String> {
         let defaults = UserDefaults.standard
         let existing = defaults.dictionary(forKey: Self.alarmIdentifiersKey) as? [String: String] ?? [:]
-        for identifier in existing.values.compactMap(UUID.init(uuidString:)) {
-            try? AlarmManager.shared.cancel(id: identifier)
+        let desiredIdentifiers = Set(alerts.map(\.identifier))
+
+        // Keep unchanged alarms in place. Replacing every alarm whenever the
+        // agenda refreshes can recreate one that the user has just dismissed.
+        for (alertIdentifier, alarmIdentifier) in existing where !desiredIdentifiers.contains(alertIdentifier) {
+            if let identifier = UUID(uuidString: alarmIdentifier) {
+                try? AlarmManager.shared.cancel(id: identifier)
+            }
         }
 
         guard AlarmManager.shared.authorizationState == .authorized else {
@@ -121,9 +130,9 @@ final class NotificationService {
             return []
         }
 
-        var identifiers: [String: String] = [:]
-        var scheduled = Set<String>()
-        for alert in alerts {
+        var identifiers = existing.filter { desiredIdentifiers.contains($0.key) }
+        var scheduled = Set(identifiers.keys)
+        for alert in alerts where identifiers[alert.identifier] == nil {
             let identifier = UUID()
             let presentation = alarmPresentation(title: alert.item.title)
             let attributes = AlarmAttributes<EventAlarmMetadata>(
