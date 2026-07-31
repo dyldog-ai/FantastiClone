@@ -26,6 +26,8 @@ iCloud (or Google/Exchange accounts configured in System Settings) automatically
   Call, and iOS lock screen (rectangular/inline/circular) widgets. They share the app's
   active calendar set and weather city through an app group, so they show the same calendars
   and forecast as the app.
+- **Developer notes** — shake the root calendar screen on iOS, or select **Notes** in the
+  Mac toolbar, to edit a plain-text note stored in iCloud Drive.
 - **Mac extras** — menu bar mini window (mini month + up next + NLP input), Settings window,
   keyboard shortcuts (⌘T today, ⌘⇧T go to date, ⌘N/⌘⇧N new event/task, ⌘F search).
 
@@ -41,6 +43,15 @@ Google account sync is a direct OAuth integration (not via the OS). To enable it
 
 Without a client ID configured, the Accounts section shows setup instructions and the rest of
 the app works normally against your system (iCloud/Google-via-OS/Exchange) calendars.
+
+## Developer notes setup
+
+Developer notes use QYayKit and require the host app's provisioning profile to allow the shared
+`iCloud.com.qyay.QYay` container with **iCloud Documents** enabled. The Tuist manifest supplies
+the corresponding Info.plist and entitlement declarations; configure that container in Signing &
+Capabilities before running on a signed device. Notes are saved only to
+`Documents/QYay/FantastiClone.txt` in that container—there is no local fallback when iCloud Drive
+is unavailable.
 
 ## Building
 

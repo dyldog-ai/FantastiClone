@@ -1,8 +1,10 @@
+import QYayKit
 import SwiftUI
 
 /// The root window: sidebar (regular width) plus the active calendar view.
 struct MainView: View {
     @Environment(AppModel.self) private var appModel
+    @State private var notesPresented = false
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -42,6 +44,21 @@ struct MainView: View {
             }
             .preferredColorScheme(appModel.settings.appearance.colorScheme)
             .font(.akira(.body))
+            #if os(iOS)
+            .qyayNotesOnShake(configuration: .init(appName: "FantastiClone"))
+            #else
+            .toolbar {
+                ToolbarItem {
+                    Button("Notes", systemImage: "note.text") {
+                        notesPresented = true
+                    }
+                }
+            }
+            .qyayNotesSheet(
+                isPresented: $notesPresented,
+                configuration: .init(appName: "FantastiClone")
+            )
+            #endif
     }
 
     @ViewBuilder private var content: some View {

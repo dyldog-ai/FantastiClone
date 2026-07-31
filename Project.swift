@@ -1,6 +1,7 @@
 import ProjectDescription
 
 let appGroup = "group.com.dylanelliott.FantastiClone"
+let qyayICloudContainer = "iCloud.com.qyay.QYay"
 
 let infoPlist: [String: Plist.Value] = [
     "CFBundleDisplayName": "FantastiClone",
@@ -16,6 +17,13 @@ let infoPlist: [String: Plist.Value] = [
     "UILaunchScreen": [:],
     "UIApplicationSceneManifest": [
         "UIApplicationSupportsMultipleScenes": true
+    ],
+    // Required by QYayKit for its iCloud Drive-backed developer notes.
+    "NSUbiquitousContainers": [
+        qyayICloudContainer: [
+            "NSUbiquitousContainerName": "QYay",
+            "NSUbiquitousContainerIsDocumentScopePublic": true,
+        ],
     ],
     // Google OAuth: fill in with your own client ID from Google Cloud Console.
     // The URL scheme must be the reversed client ID for the OAuth redirect to return.
@@ -47,6 +55,9 @@ let sharedSettings: SettingsDictionary = [
 
 let project = Project(
     name: "FantastiClone",
+    packages: [
+        .local(path: "../QYayKit"),
+    ],
     targets: [
         .target(
             name: "FantastiClone",
@@ -64,8 +75,14 @@ let project = Project(
                 "com.apple.security.network.client": true,
                 "com.apple.security.personal-information.calendars": true,
                 "com.apple.security.application-groups": .array([.string(appGroup)]),
+                "com.apple.developer.icloud-container-identifiers": .array([.string(qyayICloudContainer)]),
+                "com.apple.developer.icloud-services": .array([.string("CloudDocuments")]),
+                "com.apple.developer.ubiquity-container-identifiers": .array([.string(qyayICloudContainer)]),
             ]),
-            dependencies: [.target(name: "FantastiCloneWidgets")],
+            dependencies: [
+                .target(name: "FantastiCloneWidgets"),
+                .package(product: "QYayKit"),
+            ],
             settings: .settings(
                 base: sharedSettings.merging([
                     "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
