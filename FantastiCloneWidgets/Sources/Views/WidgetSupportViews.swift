@@ -26,7 +26,7 @@ struct WidgetItemRow: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(item.title)
                     .font(.akira(.caption))
-                    .lineLimit(1)
+                    .lineLimit(2)
                 if showsTime, !detailText.isEmpty {
                     Text(detailText)
                         .font(.akira(.caption2))
