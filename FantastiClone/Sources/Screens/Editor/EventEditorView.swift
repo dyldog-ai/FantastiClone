@@ -10,6 +10,8 @@ struct EventEditorView: View {
     @State private var recurrence: EventDraft.Recurrence
     @State private var urlText: String
     @State private var attendeesText: String
+    @State private var locationSearch = LocationSearchService()
+    @State private var showsLocationResults = false
 
     init(draft: EventDraft) {
         _draft = State(initialValue: draft)
@@ -54,7 +56,7 @@ struct EventEditorView: View {
                 kindPicker
                 TextField(draft.isTask ? "Task Title" : "Event Title", text: $draft.title)
                 if !draft.isTask {
-                    TextField("Location", text: locationBinding)
+                    locationField
                 }
             }
             dateSection
@@ -76,6 +78,31 @@ struct EventEditorView: View {
             }
         }
         .formStyle(.grouped)
+        .task(id: draft.location) {
+            guard showsLocationResults, let location = draft.location else { return }
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            await locationSearch.search(for: location)
+        }
+    }
+
+    @ViewBuilder private var locationField: some View {
+        TextField("Location", text: locationBinding)
+            .onChange(of: draft.location) { _, _ in
+                draft.locationDetails = nil
+                showsLocationResults = true
+            }
+        if showsLocationResults {
+            if locationSearch.isSearching {
+                ProgressView("Searching locations…")
+            }
+            LocationSearchResultsView(results: locationSearch.results) { result in
+                draft.location = result.name
+                draft.locationDetails = result
+                showsLocationResults = false
+                locationSearch.clear()
+            }
+        }
     }
 
     private var kindPicker: some View {

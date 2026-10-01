@@ -156,7 +156,7 @@ struct TimedEventLayoutTests {
             id: title, kind: .event, title: title, calendarID: "c", calendarColor: .red,
             startDate: base.addingTimeInterval(start * 3600),
             endDate: base.addingTimeInterval(end * 3600),
-            isAllDay: false, location: nil, notes: nil, url: nil,
+            isAllDay: false, location: nil, locationDetails: nil, notes: nil, url: nil,
             hasAlarms: false, alarmOffsetsMinutes: [], hasRecurrence: false, isCompleted: false, priority: 0,
             attendeeNames: [], organizerName: nil, conferenceURL: nil
         )

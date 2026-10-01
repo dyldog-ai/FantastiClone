@@ -8,6 +8,7 @@ struct ItemDetailView: View {
     let item: CalendarItem
     @State private var templateNamePrompt = false
     @State private var templateName = ""
+    @State private var travelTimes: [TravelTime] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -19,6 +20,13 @@ struct ItemDetailView: View {
         }
         .padding(20)
         .frame(minWidth: 320, idealWidth: 360, minHeight: 300)
+        .task(id: item.locationDetails) {
+            guard let location = item.locationDetails else {
+                travelTimes = []
+                return
+            }
+            travelTimes = await TravelTimeService.estimates(to: location)
+        }
         .alert("Save as Template", isPresented: $templateNamePrompt) {
             TextField("Template Name", text: $templateName)
             Button("Save") {
@@ -74,7 +82,7 @@ struct ItemDetailView: View {
             .fontWeight(.bold)
         }
         if let location = item.location {
-            detailRow(icon: "mappin.and.ellipse", text: location)
+            locationRows(name: location)
         }
         if !item.attendeeNames.isEmpty {
             detailRow(icon: "person.2", text: item.attendeeNames.joined(separator: ", "))
@@ -95,6 +103,31 @@ struct ItemDetailView: View {
         }
         if let notes = item.notes {
             detailRow(icon: "note.text", text: notes)
+        }
+    }
+
+    @ViewBuilder private func locationRows(name: String) -> some View {
+        Button {
+            guard let url = appModel.settings.mapApplication.url(
+                for: item.locationDetails, fallbackName: name
+            ) else { return }
+            openURL(url)
+        } label: {
+            detailRow(icon: "mappin.and.ellipse", text: name)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Open in \(appModel.settings.mapApplication.displayName)")
+
+        if !travelTimes.isEmpty {
+            HStack(spacing: 12) {
+                ForEach(travelTimes) { travelTime in
+                    Label(travelTime.formattedDuration, systemImage: travelTime.symbolName)
+                        .font(.akira(.caption))
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("\(travelTime.displayName): \(travelTime.formattedDuration)")
+                }
+            }
+            .padding(.leading, 26)
         }
     }
 

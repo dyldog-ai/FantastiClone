@@ -60,6 +60,17 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("Maps & Travel") {
+                Picker("Open Locations In", selection: $settings.mapApplication) {
+                    ForEach(MapApplication.allCases) { application in
+                        Text(application.displayName).tag(application)
+                    }
+                }
+                Text("Travel times use your current location when it is available.")
+                    .font(.akira(.caption))
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Tasks") {
                 Toggle("Show Completed Tasks", isOn: $settings.showCompletedTasks)
             }

@@ -23,6 +23,8 @@ struct CalendarItem: Identifiable, Hashable {
     let endDate: Date?
     let isAllDay: Bool
     let location: String?
+    /// Structured location preserved by EventKit for map opening and travel estimates.
+    let locationDetails: EventLocation?
     let notes: String?
     let url: URL?
     let hasAlarms: Bool

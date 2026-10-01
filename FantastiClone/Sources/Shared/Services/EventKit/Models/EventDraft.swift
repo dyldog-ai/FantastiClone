@@ -37,6 +37,8 @@ struct EventDraft: Codable, Hashable {
     var kind: Kind = .event
     var title: String = ""
     var location: String?
+    /// Coordinates from a MapKit search; EventKit stores this as a structured location.
+    var locationDetails: EventLocation?
     var startDate: Date?
     var endDate: Date?
     var isAllDay: Bool = false
@@ -56,7 +58,7 @@ struct EventDraft: Codable, Hashable {
     var isTask: Bool { kind == .task }
 
     private enum CodingKeys: String, CodingKey {
-        case kind, title, location, startDate, endDate, isAllDay, calendarID
+        case kind, title, location, locationDetails, startDate, endDate, isAllDay, calendarID
         case alarmOffsetsMinutes, prominentAlertPreference, recurrence, url, notes
         case attendeeNames, priority, timeZoneIdentifier
     }
@@ -65,6 +67,7 @@ struct EventDraft: Codable, Hashable {
         kind: Kind = .event,
         title: String = "",
         location: String? = nil,
+        locationDetails: EventLocation? = nil,
         startDate: Date? = nil,
         endDate: Date? = nil,
         isAllDay: Bool = false,
@@ -81,6 +84,7 @@ struct EventDraft: Codable, Hashable {
         self.kind = kind
         self.title = title
         self.location = location
+        self.locationDetails = locationDetails
         self.startDate = startDate
         self.endDate = endDate
         self.isAllDay = isAllDay
@@ -101,6 +105,7 @@ struct EventDraft: Codable, Hashable {
         kind = try container.decodeIfPresent(Kind.self, forKey: .kind) ?? .event
         title = try container.decodeIfPresent(String.self, forKey: .title) ?? ""
         location = try container.decodeIfPresent(String.self, forKey: .location)
+        locationDetails = try container.decodeIfPresent(EventLocation.self, forKey: .locationDetails)
         startDate = try container.decodeIfPresent(Date.self, forKey: .startDate)
         endDate = try container.decodeIfPresent(Date.self, forKey: .endDate)
         isAllDay = try container.decodeIfPresent(Bool.self, forKey: .isAllDay) ?? false

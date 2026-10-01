@@ -19,6 +19,7 @@ iCloud (or Google/Exchange accounts configured in System Settings) automatically
   set your city in Settings).
 - **Templates** — save any event as a template, instantiate from the + menu.
 - **Search** — full-text across titles, locations, and notes (±1 year).
+- **Location search & travel** — search MapKit places in the event editor, open event locations in Apple Maps, Google Maps, or Waze, and see current-location drive/walk/transit estimates.
 - **Conference call detection** — Zoom/Meet/Teams/Webex/FaceTime links get a Join Call button.
 - **Google Calendar** — connect a Google account directly (OAuth), read its calendars and
   events alongside your system calendars, and create/edit/delete Google events.

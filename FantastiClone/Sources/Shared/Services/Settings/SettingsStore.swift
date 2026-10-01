@@ -76,6 +76,11 @@ final class SettingsStore {
         didSet { defaults.set(weatherCity, forKey: "weatherCity") }
     }
 
+    /// Preferred external app for event locations.
+    var mapApplication: MapApplication {
+        didSet { defaults.set(mapApplication.rawValue, forKey: "mapApplication") }
+    }
+
     var showWeekNumbers: Bool {
         didSet { defaults.set(showWeekNumbers, forKey: "showWeekNumbers") }
     }
@@ -109,6 +114,7 @@ final class SettingsStore {
         )
         showWeather = defaults.object(forKey: "showWeather") as? Bool ?? true
         weatherCity = defaults.string(forKey: "weatherCity") ?? ""
+        mapApplication = MapApplication(rawValue: defaults.string(forKey: "mapApplication") ?? "") ?? .appleMaps
         showWeekNumbers = defaults.bool(forKey: "showWeekNumbers")
         showCompletedTasks = defaults.object(forKey: "showCompletedTasks") as? Bool ?? true
         lastSelectedCalendarView = CalendarViewKind(

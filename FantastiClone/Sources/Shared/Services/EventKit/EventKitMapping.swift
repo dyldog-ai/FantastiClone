@@ -33,6 +33,7 @@ extension CalendarItem {
             endDate: ekEvent.endDate,
             isAllDay: ekEvent.isAllDay,
             location: ekEvent.location?.nilIfEmpty,
+            locationDetails: EventLocation(structuredLocation: ekEvent.structuredLocation),
             notes: ekEvent.notes?.nilIfEmpty,
             url: ekEvent.url,
             hasAlarms: ekEvent.hasAlarms,
@@ -61,6 +62,7 @@ extension CalendarItem {
             endDate: due,
             isAllDay: !hasTime,
             location: ekReminder.location?.nilIfEmpty,
+            locationDetails: nil,
             notes: ekReminder.notes?.nilIfEmpty,
             url: ekReminder.url,
             hasAlarms: ekReminder.hasAlarms,
@@ -94,6 +96,7 @@ extension EKEvent {
     func apply(draft: EventDraft, in store: EKEventStore) {
         title = draft.title.nilIfEmpty ?? "New Event"
         location = draft.location
+        structuredLocation = draft.locationDetails?.eventKitStructuredLocation
         isAllDay = draft.isAllDay
         let start = draft.startDate ?? .now
         startDate = start
@@ -191,6 +194,7 @@ extension EventDraft {
             kind: .event,
             title: ekEvent.title ?? "",
             location: ekEvent.location?.nilIfEmpty,
+            locationDetails: EventLocation(structuredLocation: ekEvent.structuredLocation),
             startDate: ekEvent.startDate,
             endDate: ekEvent.endDate,
             isAllDay: ekEvent.isAllDay,
@@ -210,7 +214,8 @@ extension EventDraft {
         self.init(
             kind: .task,
             title: ekReminder.title ?? "",
-            location: nil,
+            location: ekReminder.location?.nilIfEmpty,
+            locationDetails: nil,
             startDate: due,
             endDate: due,
             isAllDay: ekReminder.dueDateComponents?.hour == nil,
