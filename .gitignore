@@ -7,3 +7,4 @@ DerivedData/
 Tuist/.build/
 .DS_Store
 xcuserdata/
+verify/
