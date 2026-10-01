@@ -151,7 +151,7 @@ struct ItemDetailView: View {
                 templateNamePrompt = true
             }
             Spacer()
-            Button("Delete", role: .destructive) {
+            Button(item.hasRecurrence ? "Delete Series" : "Delete", role: .destructive) {
                 appModel.delete(item: item)
                 dismiss()
             }
@@ -173,7 +173,7 @@ struct ItemContextMenu: View {
         Button("Edit", systemImage: "pencil") {
             appModel.beginEditing(item: item)
         }
-        Button("Delete", systemImage: "trash", role: .destructive) {
+        Button(item.hasRecurrence ? "Delete Series" : "Delete", systemImage: "trash", role: .destructive) {
             appModel.delete(item: item)
         }
     }

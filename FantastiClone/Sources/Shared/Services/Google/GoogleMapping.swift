@@ -48,6 +48,9 @@ extension CalendarItem {
             ?? ConferenceCallDetector.detectURL(
                 location: event.location, notes: event.description, url: nil
             )
+        let alarmOffsets = (event.reminders?.overrides ?? []).compactMap(\.minutes)
+        let isRecurring = event.recurringEventId != nil || !(event.recurrence?.isEmpty ?? true)
+        let attendees = (event.attendees ?? []).compactMap { $0.displayName ?? $0.email }
 
         self.init(
             id: id,
@@ -63,11 +66,12 @@ extension CalendarItem {
             notes: event.description?.nilIfEmpty,
             url: event.htmlLink.flatMap(URL.init(string:)),
             hasAlarms: !(event.reminders?.overrides?.isEmpty ?? true),
-            alarmOffsetsMinutes: (event.reminders?.overrides ?? []).compactMap(\.minutes),
-            hasRecurrence: event.recurringEventId != nil || !(event.recurrence?.isEmpty ?? true),
+            alarmOffsetsMinutes: alarmOffsets,
+            hasRecurrence: isRecurring,
+            seriesID: event.recurringEventId,
             isCompleted: false,
             priority: 0,
-            attendeeNames: (event.attendees ?? []).compactMap { $0.displayName ?? $0.email },
+            attendeeNames: attendees,
             organizerName: event.organizer?.displayName,
             conferenceURL: conference,
             provider: .google

@@ -250,7 +250,12 @@ final class EventKitService {
     func delete(item: CalendarItem) throws {
         switch item.kind {
         case .event:
-            guard let event = store.event(withIdentifier: item.id) else { throw ServiceError.itemNotFound }
+            guard let occurrence = store.event(withIdentifier: item.id) else { throw ServiceError.itemNotFound }
+            // `eventIdentifier` can refer to one expanded occurrence. Resolve the
+            // stable calendar-item identifier first so removing a repeating event
+            // removes its series rather than only the selected date onward.
+            let event = store.calendarItem(withIdentifier: occurrence.calendarItemIdentifier) as? EKEvent
+                ?? occurrence
             try store.remove(event, span: .futureEvents, commit: true)
         case .task:
             guard let reminder = store.calendarItem(withIdentifier: item.id) as? EKReminder else {

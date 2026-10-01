@@ -31,6 +31,8 @@ struct CalendarItem: Identifiable, Hashable {
     /// Minutes before `startDate` at which alerts should fire (empty = none).
     let alarmOffsetsMinutes: [Int]
     let hasRecurrence: Bool
+    /// Stable identifier of a repeating series when the provider exposes one.
+    var seriesID: String? = nil
     let isCompleted: Bool
     let priority: Int
     let attendeeNames: [String]

@@ -15,4 +15,4 @@
 - [X] Add a background to each day's header in the list view
 - [X] Add full location support. Allow searching for locations, opening in configurable maps app, travel times, etc.
 - [X] Add the ability to add calendars
-- [ ] Deleting an instance of a repeating event deletes all instances of that event
+- [X] Deleting an instance of a repeating event deletes all instances of that event

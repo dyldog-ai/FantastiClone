@@ -316,7 +316,7 @@ final class AppModel {
             if selectedItem?.id == item.id { selectedItem = nil }
             Task {
                 do {
-                    try await google.delete(calendarID: item.calendarID, eventID: item.id)
+                    try await google.delete(calendarID: item.calendarID, eventID: item.seriesID ?? item.id)
                     settings.removeProminentAlertPreference(forEventID: eventPreferenceKey(for: item))
                     await reloadAgenda()
                 } catch {
