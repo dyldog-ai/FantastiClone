@@ -9,7 +9,7 @@ iCloud (or Google/Exchange accounts configured in System Settings) automatically
 - **Natural language input** — type "Lunch with Alex tomorrow at 1pm at Cafe Rio /work
   alert 10 minutes repeat weekly" and watch the live preview interpret it. Supports dates,
   times, ranges ("3-4pm"), durations, locations, invitees, `/calendar` keys, alerts,
-  recurrence (including "every weekday", "every mon and wed", "until Aug 30"), priorities
+  recurrence (including "every weekday", "every mon and wed", "until Aug 30"), plus a weekly weekday picker in the editor, priorities
   (`!`, `!!`, `!!!`), `note:` notes, and task keywords ("task", "todo", "remind me to").
 - **Six views** — DayTicker list, Day, Week, Month, Quarter, and Year (⌘1–⌘6 on Mac).
 - **Tasks** — reminders shown inline with events, checkbox completion, overdue section.

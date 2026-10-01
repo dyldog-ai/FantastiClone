@@ -209,6 +209,9 @@ struct EventEditorView: View {
                 "Every \(recurrence.interval) \(recurrence.frequency.unitName)\(recurrence.interval > 1 ? "s" : "")",
                 value: $recurrence.interval, in: 1...99
             )
+            if recurrence.frequency == .weekly {
+                WeekdayPicker(selectedDays: $recurrence.daysOfTheWeek)
+            }
         }
     }
 
