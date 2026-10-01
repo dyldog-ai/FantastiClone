@@ -336,6 +336,15 @@ final class AppModel {
         }
     }
 
+    func createCalendar(title: String, kind: CalendarInfo.Kind, sourceID: String) {
+        do {
+            _ = try events.createCalendar(title: title, kind: kind, sourceID: sourceID)
+            lastErrorMessage = nil
+        } catch {
+            lastErrorMessage = error.localizedDescription
+        }
+    }
+
     func toggleCompletion(of item: CalendarItem) {
         guard item.isTask else { return }
         do {

@@ -14,5 +14,5 @@
 - [X] When setting prominent alarm override where "Use Default" is an option, show the default value
 - [X] Add a background to each day's header in the list view
 - [X] Add full location support. Allow searching for locations, opening in configurable maps app, travel times, etc.
-- [ ] Add the ability to add calendars
+- [X] Add the ability to add calendars
 - [ ] Deleting an instance of a repeating event deletes all instances of that event

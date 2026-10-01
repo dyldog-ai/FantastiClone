@@ -6,6 +6,7 @@ struct CalendarsSheet: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.dismiss) private var dismiss
     @State private var editingSet: CalendarSet?
+    @State private var creatingCalendar = false
 
     var body: some View {
         @Bindable var calendarSets = appModel.calendarSets
@@ -23,6 +24,9 @@ struct CalendarsSheet: View {
 
                     Button("New Set…", systemImage: "plus") {
                         editingSet = CalendarSet(name: "New Set")
+                    }
+                    Button("New Calendar…", systemImage: "calendar.badge.plus") {
+                        creatingCalendar = true
                     }
                     if let active = appModel.calendarSets.activeSet {
                         Button("Edit Set…", systemImage: "pencil") {
@@ -49,6 +53,9 @@ struct CalendarsSheet: View {
             }
             .sheet(item: $editingSet) { set in
                 CalendarSetEditorView(set: set)
+            }
+            .sheet(isPresented: $creatingCalendar) {
+                CalendarCreationView()
             }
         }
         #if os(macOS)

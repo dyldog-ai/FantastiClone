@@ -11,12 +11,14 @@ final class EventKitService {
     enum ServiceError: LocalizedError {
         case accessDenied
         case calendarNotFound
+        case calendarSourceNotFound
         case itemNotFound
 
         var errorDescription: String? {
             switch self {
             case .accessDenied: "Calendar access was denied. Grant access in System Settings."
             case .calendarNotFound: "The selected calendar could not be found."
+            case .calendarSourceNotFound: "The selected calendar account could not be found."
             case .itemNotFound: "The event or task could not be found."
             }
         }
@@ -70,6 +72,42 @@ final class EventKitService {
             .sorted { ($0.sourceName, $0.title) < ($1.sourceName, $1.title) }
         reminderLists = store.calendars(for: .reminder).map { CalendarInfo(ekCalendar: $0, kind: .reminders) }
             .sorted { ($0.sourceName, $0.title) < ($1.sourceName, $1.title) }
+    }
+
+    // MARK: - Calendar creation
+
+    /// Writable accounts that can host the requested type of calendar item.
+    func calendarSources(for kind: CalendarInfo.Kind) -> [CalendarSource] {
+        let existing = kind == .events ? eventCalendars : reminderLists
+        let writableIDs = Set(existing.filter(\.allowsModifications).map(\.sourceName))
+        return store.sources
+            .filter { source in
+                guard !source.sourceIdentifier.isEmpty else { return false }
+                // An account already backing a writable calendar/list is safe for creation.
+                return writableIDs.contains(source.title)
+                    || source.sourceType == .local
+                    || source.sourceType == .calDAV
+                    || source.sourceType == .exchange
+            }
+            .map { CalendarSource(id: $0.sourceIdentifier, title: $0.title) }
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    }
+
+    @discardableResult
+    func createCalendar(title: String, kind: CalendarInfo.Kind, sourceID: String) throws -> CalendarInfo {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedTitle.isEmpty else { throw ServiceError.calendarNotFound }
+        guard let source = store.sources.first(where: { $0.sourceIdentifier == sourceID }) else {
+            throw ServiceError.calendarSourceNotFound
+        }
+        let entityType: EKEntityType = kind == .events ? .event : .reminder
+        let calendar = EKCalendar(for: entityType, eventStore: store)
+        calendar.title = trimmedTitle
+        calendar.source = source
+        try store.saveCalendar(calendar, commit: true)
+        reloadCalendars()
+        changeToken += 1
+        return CalendarInfo(ekCalendar: calendar, kind: kind)
     }
 
     // MARK: - Fetching
