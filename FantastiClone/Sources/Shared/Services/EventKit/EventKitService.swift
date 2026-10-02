@@ -250,9 +250,10 @@ final class EventKitService {
     func delete(item: CalendarItem, scope: EventDeletionScope = .thisAndFutureOccurrences) throws {
         switch item.kind {
         case .event:
-            // Keep the expanded occurrence returned by EventKit: its identifier
-            // anchors `.thisEvent` and `.futureEvents` at the date the user chose.
-            guard let event = store.event(withIdentifier: item.id) else { throw ServiceError.itemNotFound }
+            // `event(withIdentifier:)` can return a recurrence's master event.
+            // Resolve from an occurrence predicate instead, so the span begins on
+            // exactly the date the user selected.
+            guard let event = eventOccurrence(for: item) else { throw ServiceError.itemNotFound }
             try store.remove(event, span: scope.eventKitSpan, commit: true)
         case .task:
             guard let reminder = store.calendarItem(withIdentifier: item.id) as? EKReminder else {
@@ -281,6 +282,29 @@ final class EventKitService {
     }
 
     // MARK: - Helpers
+
+    /// Returns the concrete expanded occurrence selected by the user, not its series master.
+    private func eventOccurrence(for item: CalendarItem) -> EKEvent? {
+        guard let startDate = item.startDate,
+              let calendar = store.calendar(withIdentifier: item.calendarID) else {
+            return store.event(withIdentifier: item.id)
+        }
+        let duration = max(item.duration, 1)
+        let predicate = store.predicateForEvents(
+            withStart: startDate.addingTimeInterval(-1),
+            end: startDate.addingTimeInterval(duration + 1),
+            calendars: [calendar]
+        )
+        let candidates = store.events(matching: predicate)
+        let seriesID = item.seriesID
+        let matchesStart = { (event: EKEvent) in
+            abs(event.startDate.timeIntervalSince(startDate)) < 1
+        }
+        return candidates.first { event in
+            matchesStart(event)
+                && (seriesID == nil || event.calendarItemIdentifier == seriesID)
+        } ?? candidates.first(where: matchesStart)
+    }
 
     private func ekEventCalendars(matching ids: Set<String>?) -> [EKCalendar] {
         guard let ids else { return [] }

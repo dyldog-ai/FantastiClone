@@ -39,7 +39,8 @@ extension CalendarItem {
             hasAlarms: ekEvent.hasAlarms,
             alarmOffsetsMinutes: Self.alarmOffsets(from: ekEvent.alarms),
             hasRecurrence: ekEvent.hasRecurrenceRules,
-            seriesID: ekEvent.hasRecurrenceRules ? ekEvent.calendarItemIdentifier : nil,
+            // EventKit shares this value across the expanded occurrences of a series.
+            seriesID: ekEvent.calendarItemIdentifier,
             isCompleted: false,
             priority: 0,
             attendeeNames: attendees,
