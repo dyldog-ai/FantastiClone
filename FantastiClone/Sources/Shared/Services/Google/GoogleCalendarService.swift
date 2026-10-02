@@ -260,6 +260,47 @@ final class GoogleCalendarService {
         stateToken += 1
     }
 
+    /// Ends a Google recurring series immediately before an expanded occurrence.
+    /// This preserves earlier occurrences while removing the selected one and every following one.
+    func deleteFutureInstances(
+        calendarID compositeID: String,
+        occurrenceID: String,
+        seriesID: String?,
+        firstFutureStart: Date,
+        isAllDay: Bool
+    ) async throws {
+        guard let seriesID else {
+            try await delete(calendarID: compositeID, eventID: occurrenceID)
+            return
+        }
+        let (accountID, calendarID) = try resolve(compositeID)
+        let token = try await authenticator(for: accountID).validAccessToken()
+        let seriesURL = GoogleConfig.apiBase.appending(path: "calendars/\(calendarID)/events/\(seriesID)")
+        let series: GoogleAPI.Event = try await get(url: seriesURL, token: token)
+        guard let recurrence = series.recurrence else {
+            try await delete(calendarID: compositeID, eventID: occurrenceID)
+            return
+        }
+
+        let truncated = Self.recurrence(recurrence, endingBefore: GoogleDateFormat.recurrenceEnd(
+            before: firstFutureStart, isAllDay: isAllDay
+        ))
+        let body = try JSONSerialization.data(withJSONObject: ["recurrence": truncated])
+        _ = try await send(method: "PATCH", url: seriesURL, token: token, body: body)
+        stateToken += 1
+    }
+
+    private static func recurrence(_ rules: [String], endingBefore end: String) -> [String] {
+        rules.map { rule in
+            guard rule.uppercased().hasPrefix("RRULE:") else { return rule }
+            let components = rule.split(separator: ";").filter { component in
+                let uppercased = component.uppercased()
+                return !uppercased.hasPrefix("UNTIL=") && !uppercased.hasPrefix("COUNT=")
+            }.map(String.init)
+            return (components + ["UNTIL=\(end)"]).joined(separator: ";")
+        }
+    }
+
     /// Splits a composite calendar ID into its owning account and raw calendar ID.
     private func resolve(_ compositeID: String?) throws -> (accountID: UUID, calendarID: String) {
         guard let compositeID, let accountID = Self.accountID(from: compositeID) else {

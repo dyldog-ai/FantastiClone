@@ -311,12 +311,22 @@ final class AppModel {
         }
     }
 
-    func delete(item: CalendarItem) {
+    func delete(item: CalendarItem, scope: EventDeletionScope = .thisAndFutureOccurrences) {
         if item.provider == .google {
             if selectedItem?.id == item.id { selectedItem = nil }
             Task {
                 do {
-                    try await google.delete(calendarID: item.calendarID, eventID: item.seriesID ?? item.id)
+                    if scope == .thisOccurrence {
+                        try await google.delete(calendarID: item.calendarID, eventID: item.id)
+                    } else {
+                        try await google.deleteFutureInstances(
+                            calendarID: item.calendarID,
+                            occurrenceID: item.id,
+                            seriesID: item.seriesID,
+                            firstFutureStart: item.startDate ?? .now,
+                            isAllDay: item.isAllDay
+                        )
+                    }
                     settings.removeProminentAlertPreference(forEventID: eventPreferenceKey(for: item))
                     await reloadAgenda()
                 } catch {
@@ -326,7 +336,7 @@ final class AppModel {
             return
         }
         do {
-            try events.delete(item: item)
+            try events.delete(item: item, scope: scope)
             settings.removeProminentAlertPreference(forEventID: eventPreferenceKey(for: item))
             if selectedItem?.id == item.id {
                 selectedItem = nil

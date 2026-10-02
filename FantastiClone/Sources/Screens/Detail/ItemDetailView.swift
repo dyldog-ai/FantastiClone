@@ -9,6 +9,7 @@ struct ItemDetailView: View {
     @State private var templateNamePrompt = false
     @State private var templateName = ""
     @State private var travelTimes: [TravelTime] = []
+    @State private var deleteOptionsPresented = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -34,6 +35,21 @@ struct ItemDetailView: View {
                 templateName = ""
             }
             Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog(
+            "Delete Repeating Event?",
+            isPresented: $deleteOptionsPresented,
+            titleVisibility: .visible
+        ) {
+            Button("Delete This Event", role: .destructive) {
+                delete(scope: .thisOccurrence)
+            }
+            Button("Delete This and Future Events", role: .destructive) {
+                delete(scope: .thisAndFutureOccurrences)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Choose whether to remove only this occurrence or this occurrence and every following occurrence.")
         }
     }
 
@@ -151,11 +167,23 @@ struct ItemDetailView: View {
                 templateNamePrompt = true
             }
             Spacer()
-            Button(item.hasRecurrence ? "Delete Series" : "Delete", role: .destructive) {
-                appModel.delete(item: item)
-                dismiss()
+            Button("Delete", role: .destructive) {
+                if isRepeatingEvent {
+                    deleteOptionsPresented = true
+                } else {
+                    delete(scope: .thisAndFutureOccurrences)
+                }
             }
         }
+    }
+
+    private var isRepeatingEvent: Bool {
+        item.kind == .event && item.hasRecurrence
+    }
+
+    private func delete(scope: EventDeletionScope) {
+        appModel.delete(item: item, scope: scope)
+        dismiss()
     }
 }
 
@@ -163,18 +191,40 @@ struct ItemDetailView: View {
 struct ItemContextMenu: View {
     @Environment(AppModel.self) private var appModel
     let item: CalendarItem
+    @State private var deleteOptionsPresented = false
 
     var body: some View {
-        if item.isTask {
-            Button(item.isCompleted ? "Mark Incomplete" : "Complete", systemImage: "checkmark.circle") {
-                appModel.toggleCompletion(of: item)
+        Group {
+            if item.isTask {
+                Button(item.isCompleted ? "Mark Incomplete" : "Complete", systemImage: "checkmark.circle") {
+                    appModel.toggleCompletion(of: item)
+                }
+            }
+            Button("Edit", systemImage: "pencil") {
+                appModel.beginEditing(item: item)
+            }
+            Button("Delete", systemImage: "trash", role: .destructive) {
+                if item.kind == .event && item.hasRecurrence {
+                    deleteOptionsPresented = true
+                } else {
+                    appModel.delete(item: item)
+                }
             }
         }
-        Button("Edit", systemImage: "pencil") {
-            appModel.beginEditing(item: item)
-        }
-        Button(item.hasRecurrence ? "Delete Series" : "Delete", systemImage: "trash", role: .destructive) {
-            appModel.delete(item: item)
+        .confirmationDialog(
+            "Delete Repeating Event?",
+            isPresented: $deleteOptionsPresented,
+            titleVisibility: .visible
+        ) {
+            Button("Delete This Event", role: .destructive) {
+                appModel.delete(item: item, scope: .thisOccurrence)
+            }
+            Button("Delete This and Future Events", role: .destructive) {
+                appModel.delete(item: item, scope: .thisAndFutureOccurrences)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Choose whether to remove only this occurrence or this occurrence and every following occurrence.")
         }
     }
 }

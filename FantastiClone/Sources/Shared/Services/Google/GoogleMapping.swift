@@ -29,6 +29,19 @@ enum GoogleDateFormat {
         allDayFormatter.string(from: date)
     }
 
+    /// An RFC 5545 `UNTIL` value immediately before the first occurrence to remove.
+    static func recurrenceEnd(before date: Date, isAllDay: Bool) -> String {
+        if isAllDay {
+            let previousDay = Calendar(identifier: .gregorian).date(byAdding: .day, value: -1, to: date) ?? date
+            return allDayString(previousDay)
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyyMMdd'T'HHmmss'Z'"
+        return formatter.string(from: date.addingTimeInterval(-1))
+    }
+
     static func parseAllDay(_ string: String) -> Date? {
         allDayFormatter.date(from: string)
     }

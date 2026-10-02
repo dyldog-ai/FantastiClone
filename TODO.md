@@ -17,3 +17,4 @@
 - [X] Add the ability to add calendars
 - [X] Deleting an instance of a repeating event deletes all instances of that event
 - [X] Allow choosing weekdays for weekly repeating events
+- [X] Choose whether to delete one repeating event instance or that instance and future instances
