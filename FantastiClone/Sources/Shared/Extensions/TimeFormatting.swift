@@ -9,6 +9,13 @@ enum TimeFormatting {
         return formatter
     }()
 
+    /// Hour-only labels for the timeline gutter: "9 AM", or "09" in 24-hour locales.
+    static let hour: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("j")
+        return formatter
+    }()
+
     static let weekdayShort = DateFormatter.cached(format: "EEE")
     static let weekdayFull = DateFormatter.cached(format: "EEEE")
     static let dayNumber = DateFormatter.cached(format: "d")

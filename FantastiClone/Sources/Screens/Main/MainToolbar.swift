@@ -23,6 +23,8 @@ struct MainToolbar: ToolbarContent {
             ToolbarItem(placement: .principal) {
                 Text(compactNavigationTitle)
                     .font(.akira(.title2))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
         } else {
             ToolbarItem(placement: .principal) {
@@ -75,10 +77,7 @@ struct MainToolbar: ToolbarContent {
                 }
                 ToolbarSpacer(.fixed, placement: .bottomBar)
                 ToolbarItem(placement: .bottomBar) {
-                    Button(calendarSetName) {
-                        appModel.calendarsPresented = true
-                    }
-                    .fontWeight(.bold)
+                    calendarSetButton
                 }
                 ToolbarSpacer(placement: .bottomBar)
                 ToolbarItemGroup(placement: .bottomBar) {
@@ -90,9 +89,7 @@ struct MainToolbar: ToolbarContent {
             } else {
                 ToolbarItemGroup(placement: .bottomBar) {
                     viewMenu
-                    Button(calendarSetName) {
-                        appModel.calendarsPresented = true
-                    }
+                    calendarSetButton
                     Spacer()
                     toolbarIconButton("Search", systemImage: "magnifyingglass") {
                         appModel.searchPresented = true
@@ -142,6 +139,19 @@ struct MainToolbar: ToolbarContent {
 
     private var calendarSetName: String {
         appModel.calendarSets.activeSet?.name ?? "All Calendars"
+    }
+
+    /// Sized down from body so long set names in Akira Expanded don't push the
+    /// bar's other buttons off screen.
+    private var calendarSetButton: some View {
+        Button {
+            appModel.calendarsPresented = true
+        } label: {
+            Text(calendarSetName)
+                .font(.akira(.footnote))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
     }
 
     private var viewMenu: some View {

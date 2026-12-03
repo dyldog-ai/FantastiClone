@@ -33,6 +33,18 @@ struct WidgetItem: Identifiable, Hashable, Sendable {
         let time = timeText
         return time.isEmpty ? heading : "\(heading) · \(time)"
     }
+
+    /// A short form of `scheduleText` for the small widgets: start time only,
+    /// with an abbreviated day ("Tomorrow", "Tue 8") when the item isn't today.
+    func compactScheduleText(calendar: Calendar = .current) -> String {
+        guard let start else { return "" }
+        let time = isAllDay ? "" : WidgetFormatters.timeString(start)
+        if calendar.isDateInToday(start) { return isAllDay ? "all-day" : time }
+        let day = calendar.isDateInTomorrow(start)
+            ? "Tomorrow"
+            : WidgetFormatters.weekdayDay.string(from: start)
+        return time.isEmpty ? day : "\(day) \(time)"
+    }
 }
 
 /// A single day's weather for the weather-aware widgets.

@@ -42,6 +42,8 @@ struct MonthWidgetView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(WidgetFormatters.monthYear.string(from: entry.date))
                 .font(.akira(.caption2))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(Color.fantastical)
             monthGrid
         }
@@ -74,10 +76,13 @@ struct MonthWidgetView: View {
             let isBusy = busyDays.contains(calendar.startOfDay(for: day))
             VStack(spacing: 1) {
                 Text(WidgetFormatters.dayNumber.string(from: day))
-                    .font(.akira(size: 10))
+                    .font(.akira(size: family == .systemSmall ? 8.5 : 10))
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(isToday ? .white : .primary)
-                    .frame(width: 16, height: 16)
-                    .background { if isToday { Circle().fill(Color.fantastical) } }
+                    .padding(.horizontal, 2)
+                    .frame(minWidth: 16, minHeight: 16)
+                    .background { if isToday { Capsule().fill(Color.fantastical) } }
                 Circle()
                     .fill(isBusy && !isToday ? Color.fantastical.opacity(0.7) : .clear)
                     .frame(width: 3, height: 3)
@@ -99,7 +104,7 @@ struct MonthWidgetView: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(entry.events.prefix(family == .systemLarge ? 6 : 3)) { item in
-                WidgetItemRow(item: item, showsDay: true)
+                WidgetItemRow(item: item, showsDay: true, forcesCompact: family == .systemMedium)
             }
             Spacer(minLength: 0)
         }

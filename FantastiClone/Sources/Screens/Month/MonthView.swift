@@ -84,7 +84,14 @@ struct MonthView: View {
 /// One cell in the month grid.
 struct MonthDayCell: View {
     @Environment(AppModel.self) private var appModel
+    @State private var cellWidth: CGFloat = 0
     let date: Date
+
+    /// Akira Expanded is wide, so narrow cells (iPhone) drop event times and
+    /// spend the space on titles instead.
+    private var isCompact: Bool {
+        cellWidth < 110
+    }
 
     private var isCurrentMonth: Bool {
         appModel.calendar.isDate(date, equalTo: appModel.selectedDate, toGranularity: .month)
@@ -106,8 +113,9 @@ struct MonthDayCell: View {
                 eventPill(item)
             }
             if items.count > 3 {
-                Text("+\(items.count - 3) more")
+                Text(isCompact ? "+\(items.count - 3)" : "+\(items.count - 3) more")
                     .font(.akira(size: 9))
+                    .lineLimit(1)
                     .foregroundStyle(.secondary)
                     .padding(.leading, 3)
             }
@@ -115,6 +123,7 @@ struct MonthDayCell: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(2)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cellWidth = $0 }
         .background {
             if isSelected {
                 RoundedRectangle(cornerRadius: 6)
@@ -138,11 +147,14 @@ struct MonthDayCell: View {
     private var dayNumber: some View {
         Text(TimeFormatting.dayNumber.string(from: date))
             .font(.akira(.caption))
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(isToday ? .white : .primary)
-            .frame(width: 20, height: 20)
+            .padding(.horizontal, 4)
+            .frame(minWidth: 20, minHeight: 20)
             .background {
                 if isToday {
-                    Circle().fill(Color.fantastical)
+                    Capsule().fill(Color.fantastical)
                 }
             }
     }
@@ -155,16 +167,19 @@ struct MonthDayCell: View {
                 if item.isTask {
                     Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
                         .font(.akira(size: 8))
-                } else if !item.isAllDay, let start = item.startDate {
+                } else if !isCompact, !item.isAllDay, let start = item.startDate {
                     Text(TimeFormatting.timeString(start))
                         .font(.akira(size: 9))
+                        .lineLimit(1)
+                        .fixedSize()
                         .opacity(0.8)
                 }
                 Text(item.title)
-                    .font(.akira(size: 10))
-                    .lineLimit(1)
+                    .font(.akira(size: isCompact ? 8.5 : 10))
+                    .lineLimit(isCompact ? 2 : 1)
+                    .allowsTightening(true)
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, isCompact ? 3 : 4)
             .padding(.vertical, 1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(item.calendarColor.opacity(0.22), in: RoundedRectangle(cornerRadius: 3))

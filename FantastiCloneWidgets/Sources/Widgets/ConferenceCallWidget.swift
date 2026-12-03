@@ -15,6 +15,7 @@ struct ConferenceCallWidget: Widget {
 }
 
 struct ConferenceCallWidgetView: View {
+    @Environment(\.widgetFamily) private var family
     let entry: CalendarEntry
 
     var body: some View {
@@ -34,8 +35,9 @@ struct ConferenceCallWidgetView: View {
                 .foregroundStyle(Color.fantastical)
             Spacer(minLength: 0)
             Text(call.title)
-                .font(.akira(.headline))
-                .lineLimit(2)
+                .font(family == .systemSmall ? .akira(.footnote) : .akira(.headline))
+                .lineLimit(family == .systemSmall ? 3 : 2)
+                .allowsTightening(true)
             if let start = call.start {
                 Text(WidgetFormatters.timeString(start))
                     .font(.akira(.caption))

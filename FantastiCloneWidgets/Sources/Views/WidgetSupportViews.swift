@@ -3,13 +3,22 @@ import WidgetKit
 
 /// A compact event/task line used across several widgets.
 struct WidgetItemRow: View {
+    @Environment(\.widgetFamily) private var family
     let item: WidgetItem
     var showsTime = true
     /// When true, prefixes the time with the day for non-today items.
     var showsDay = false
+    /// For rows in a small-widget-width column inside a larger widget.
+    var forcesCompact = false
+
+    /// The small widget is too narrow for Akira at caption size and full time ranges.
+    private var isCompact: Bool {
+        forcesCompact || family == .systemSmall
+    }
 
     private var detailText: String {
-        showsDay ? item.scheduleText() : item.timeText
+        if isCompact { return item.compactScheduleText() }
+        return showsDay ? item.scheduleText() : item.timeText
     }
 
     var body: some View {
@@ -18,27 +27,40 @@ struct WidgetItemRow: View {
                 Image(systemName: item.isCompleted ? "checkmark.circle.fill" : "circle")
                     .font(.akira(.caption2))
                     .foregroundStyle(item.color.color)
-            } else {
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill(item.color.color)
-                    .frame(width: 3)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Text(item.title)
-                    .font(.akira(.caption))
-                    .lineLimit(2)
-                if showsTime, !detailText.isEmpty {
-                    Text(detailText)
-                        .font(.akira(.caption2))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+            textStack
+                .padding(.leading, item.isTask ? 0 : 9)
+                .overlay(alignment: .leading) {
+                    // An overlay keeps the bar to the text's height; as a sibling
+                    // it would stretch to fill the widget.
+                    if !item.isTask {
+                        RoundedRectangle(cornerRadius: 1.5)
+                            .fill(item.color.color)
+                            .frame(width: 3)
+                    }
                 }
-            }
             Spacer(minLength: 0)
-            if item.conferenceURL != nil {
+            if !isCompact, item.conferenceURL != nil {
                 Image(systemName: "video.fill")
                     .font(.akira(.caption2))
                     .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var textStack: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(item.title)
+                .font(isCompact ? .akira(size: 10) : .akira(.caption))
+                .lineLimit(2)
+                .allowsTightening(true)
+                .layoutPriority(1)
+            if showsTime, !detailText.isEmpty {
+                Text(detailText)
+                    .font(isCompact ? .akira(size: 8.5) : .akira(.caption2))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
     }

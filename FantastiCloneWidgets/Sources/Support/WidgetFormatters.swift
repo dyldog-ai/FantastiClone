@@ -13,6 +13,7 @@ enum WidgetFormatters {
     static let dayNumber = formatter("d")
     static let monthYear = formatter("MMMM yyyy")
     static let weekdayNarrow = formatter("EEEEE")
+    static let weekdayDay = formatter("EEE d")
 
     static func formatter(_ format: String) -> DateFormatter {
         let formatter = DateFormatter()

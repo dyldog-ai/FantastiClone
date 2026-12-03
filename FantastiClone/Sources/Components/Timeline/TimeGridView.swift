@@ -61,7 +61,9 @@ struct TimeGridView: View {
     private var allDayRow: some View {
         HStack(alignment: .top, spacing: 0) {
             Text("all-day")
-                .font(.akira(.caption2))
+                .font(.akira(size: 9))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(.secondary)
                 .frame(width: gutterWidth, alignment: .trailing)
                 .padding(.trailing, 4)
@@ -98,11 +100,12 @@ struct TimeGridView: View {
                         .imageScale(.small)
                 }
                 Text(item.title)
-                    .font(.akira(.caption))
+                    .font(dates.count > 1 ? .akira(size: 8.5) : .akira(.caption))
                     .lineLimit(1)
+                    .allowsTightening(true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 6)
+            .padding(.horizontal, dates.count > 1 ? 3 : 6)
             .padding(.vertical, 2)
             .background(item.calendarColor.opacity(0.25), in: RoundedRectangle(cornerRadius: 4))
             .foregroundStyle(item.calendarColor)
@@ -125,7 +128,8 @@ struct TimeGridView: View {
         VStack(spacing: 0) {
             ForEach(0..<24, id: \.self) { hour in
                 Text(hourLabel(hour))
-                    .font(.akira(.caption2))
+                    .font(.akira(size: 9))
+                    .lineLimit(1)
                     .foregroundStyle(.secondary)
                     .frame(width: gutterWidth, height: hourHeight, alignment: .topTrailing)
                     .padding(.trailing, 4)
@@ -137,7 +141,7 @@ struct TimeGridView: View {
     private func hourLabel(_ hour: Int) -> String {
         let calendar = appModel.calendar
         let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now
-        return TimeFormatting.timeString(date)
+        return TimeFormatting.hour.string(from: date)
     }
 
     private func dayColumn(_ date: Date) -> some View {
