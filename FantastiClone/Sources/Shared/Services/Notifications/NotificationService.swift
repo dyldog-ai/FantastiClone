@@ -18,6 +18,8 @@ final class NotificationService {
 
     private let center = UNUserNotificationCenter.current()
     private var isAuthorized = false
+    /// The latest reschedule; each one waits for the previous to finish.
+    private var rescheduling: Task<Void, Never>?
 
     /// Asks for permission once; safe to call on every launch.
     func requestAuthorization() async {
@@ -33,17 +35,27 @@ final class NotificationService {
 
     /// Replaces all previously scheduled alerts with ones derived from `items`.
     /// Only future fire times are scheduled, soonest first, up to the cap.
+    ///
+    /// Agenda reloads overlap, so runs are chained: two runs interleaving
+    /// across their awaits would each create an alarm for the same alert and
+    /// lose track of one of them.
     func reschedule(
         with items: [CalendarItem],
         calendar: Calendar,
         usesProminentAlarm: (CalendarItem) -> Bool
     ) async {
         let upcoming = upcomingAlerts(from: items, usesProminentAlarm: usesProminentAlarm)
-        let alarmKitAlertIDs = await rescheduleAlarmKitAlerts(upcoming.filter(\.usesProminentAlarm))
-        await rescheduleLocalNotifications(
-            upcoming.filter { !alarmKitAlertIDs.contains($0.identifier) },
-            calendar: calendar
-        )
+        let previous = rescheduling
+        let task = Task {
+            await previous?.value
+            let alarmKitAlertIDs = await rescheduleAlarmKitAlerts(upcoming.filter(\.usesProminentAlarm))
+            await rescheduleLocalNotifications(
+                upcoming.filter { !alarmKitAlertIDs.contains($0.identifier) },
+                calendar: calendar
+            )
+        }
+        rescheduling = task
+        await task.value
     }
 
     private func upcomingAlerts(
@@ -114,15 +126,15 @@ final class NotificationService {
     @available(iOS 26.0, *)
     private func scheduleAlarmKitAlerts(_ alerts: [ScheduledAlert]) async -> Set<String> {
         let defaults = UserDefaults.standard
-        let existing = defaults.dictionary(forKey: Self.alarmIdentifiersKey) as? [String: String] ?? [:]
-        let desiredIdentifiers = Set(alerts.map(\.identifier))
+        let tracked = (defaults.dictionary(forKey: Self.alarmIdentifiersKey) as? [String: String] ?? [:])
+            .compactMapValues(UUID.init(uuidString:))
+        let live = (try? AlarmManager.shared.alarms).map { Set($0.map(\.id)) }
 
         // Keep unchanged alarms in place. Replacing every alarm whenever the
         // agenda refreshes can recreate one that the user has just dismissed.
-        for (alertIdentifier, alarmIdentifier) in existing where !desiredIdentifiers.contains(alertIdentifier) {
-            if let identifier = UUID(uuidString: alarmIdentifier) {
-                try? AlarmManager.shared.cancel(id: identifier)
-            }
+        let plan = AlarmSchedulePlan(desired: alerts.map(\.identifier), tracked: tracked, live: live)
+        for identifier in plan.cancelled {
+            try? AlarmManager.shared.cancel(id: identifier)
         }
 
         guard AlarmManager.shared.authorizationState == .authorized else {
@@ -130,9 +142,10 @@ final class NotificationService {
             return []
         }
 
-        var identifiers = existing.filter { desiredIdentifiers.contains($0.key) }
+        var identifiers = plan.kept.mapValues(\.uuidString)
         var scheduled = Set(identifiers.keys)
-        for alert in alerts where identifiers[alert.identifier] == nil {
+        let pending = Set(plan.toSchedule)
+        for alert in alerts where pending.contains(alert.identifier) {
             let identifier = UUID()
             let presentation = alarmPresentation(title: alert.item.title)
             let attributes = AlarmAttributes<EventAlarmMetadata>(
